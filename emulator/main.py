@@ -301,6 +301,8 @@ while keep_going:
         if steps % 10 == 0:
             tps = counter / (current_time - prev_time)
         prev_time = current_time
+    if emu.version != emu_version:
+        emu_version = emu.version
     #
     #ОТРИСОВКА
     #

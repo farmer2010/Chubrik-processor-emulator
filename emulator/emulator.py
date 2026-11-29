@@ -208,6 +208,7 @@ class Emulator():
     def save_state(self, filename):
         out = []
         #
+        out.append(self.version)
         out.append(self.console_w)
         out.append(self.console_h)
         out.append((self.speed & 0xFF0000) >> 16)
@@ -260,31 +261,40 @@ class Emulator():
         file.close()
 
     def load_state(self, filename):
+        global s, c
         self.clear()
         pygame.display.set_caption(filename.split("\\")[-1] + " - " + emuname)
         #
-        CW_IND = 0
-        CH_IND = 1
-        SPD_IND = 2
-        CONNECT_IND = 5
-        CONS_IND_IND = 6
-        CONS_BUF_SIZE_IND = 7
-        CONS_BUF_IND = 8
-        IND_IND = 14
-        BANK_IND = 15
-        A_IND = 16
-        B_IND = 17
-        C_IND = 18
-        D_IND = 19
-        FLAGS_IND = 20
-        MEM_IND = 21
-        DISP_IND = 32768 + 21
-        TERM_IND = 32768 + 21 + 64
+        VERSION_IND = 0
+        CW_IND = 1
+        CH_IND = 2
+        SPD_IND = 3
+        CONNECT_IND = 6
+        CONS_IND_IND = 7
+        CONS_BUF_SIZE_IND = 8
+        CONS_BUF_IND = 9
+        IND_IND = 15
+        BANK_IND = 16
+        A_IND = 17
+        B_IND = 18
+        C_IND = 19
+        D_IND = 20
+        FLAGS_IND = 21
+        MEM_IND = 22
+        DISP_IND = 32768 + 22
+        TERM_IND = 32768 + 22 + 64
         #
         file = open(filename, "rb")
         data = file.read()
         file.close()
         #
+        self.version = data[VERSION_IND]
+        if self.version == 1:
+            s = 1
+            c = 2
+        elif self.version == 0:
+            c = 1
+            s = 2
         self.change_console_scale(data[CW_IND], data[CH_IND])
         self.speed = (data[SPD_IND] << 16) | (data[SPD_IND + 1] << 8) | data[SPD_IND + 2]
         self.enable_display = (data[CONNECT_IND] & 0b00110000) >> 4
