@@ -408,113 +408,236 @@ while keep_going:
         render_text(f"All: {emu.opers_count}", (W / 2 - 800 - 5, H / 2 - 400 - 32), screen, font=font15)
         #
         #
-        render_text("nop:", gp(2, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{emu.opers_types_count[0]}", gpp(2, 34), screen, font=font15)
-        #
-        render_text("hlt:", gp(2, 35), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{emu.opers_types_count[1]}", gpp(2, 35), screen, font=font15)
-        #
-        render_text("wait:", gp(2, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{emu.opers_types_count[2]}", gpp(2, 36), screen, font=font15)
-        #
-        render_text("jmp:", gp(2, 37), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{emu.opers_types_count[3]}", gpp(2, 37), screen, font=font15)
-        #
-        render_text("jmp X:", gp(2, 38), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[4:8])}", gpp(2, 38), screen, font=font15)
-        #
-        render_text("jF:", gp(2, 39), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[8:12])}", gpp(2, 39), screen, font=font15)
-        #
-        render_text("jnF:", gp(2, 40), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[12:16])}", gpp(2, 40), screen, font=font15)
-        #
-        render_text("jF X:", gp(2, 41), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[16:32])}", gpp(2, 41), screen, font=font15)
-        #
-        render_text("jnF X:", gp(2, 42), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[32:48])}", gpp(2, 42), screen, font=font15)
-        #
-        #
-        render_text("ld X:", gp(3, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0x50:0x54])}", gpp(3, 34), screen, font=font15)
-        #
-        render_text("ld X,Y:", gp(3, 35), screen, font=font15,  centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0x40:0x50])}", gpp(3, 35), screen, font=font15)
-        #
-        render_text("ldi X:", gp(3, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0x54:0x58])}", gpp(3, 36), screen, font=font15)
-        #
-        render_text("st X:", gp(3, 37), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{emu.opers_types_count[0x30] + emu.opers_types_count[0x35] + emu.opers_types_count[0x3A] + emu.opers_types_count[0x3F]}", gpp(3, 37), screen, font=font15)
-        #
-        render_text("st X,Y:", gp(3, 38), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0x31:0x35]) + sum(emu.opers_types_count[0x36:0x3A]) + sum(emu.opers_types_count[0x3B:0x40])}", gpp(3, 38), screen, font=font15)
-        #
-        #
-        render_text("clr X:", gp(4, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{emu.opers_types_count[0xA0] + emu.opers_types_count[0xA5] + emu.opers_types_count[0xAA] + emu.opers_types_count[0xAF]}", gpp(4, 34), screen, font=font15)
-        #
-        render_text("neg X:", gp(4, 35), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{emu.opers_types_count[0x90] + emu.opers_types_count[0x95] + emu.opers_types_count[0x9A] + emu.opers_types_count[0x9F]}", gpp(4, 35), screen, font=font15)
-        #
-        render_text("inc X:", gp(4, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{emu.opers_types_count[0x60] + emu.opers_types_count[0x65] + emu.opers_types_count[0x6A] + emu.opers_types_count[0x6F]}", gpp(4, 36), screen, font=font15)
-        #
-        render_text("dec X:", gp(4, 37), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{emu.opers_types_count[0x70] + emu.opers_types_count[0x75] + emu.opers_types_count[0x7A] + emu.opers_types_count[0x7F]}", gpp(4, 37), screen, font=font15)
-        #
-        render_text("not X:", gp(4, 38), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{emu.opers_types_count[0x80] + emu.opers_types_count[0x85] + emu.opers_types_count[0x8A] + emu.opers_types_count[0x8F]}", gpp(4, 38), screen, font=font15)
-        #
-        render_text("test X:", gp(4, 39), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{emu.opers_types_count[0xB0] + emu.opers_types_count[0xB5] + emu.opers_types_count[0xBA] + emu.opers_types_count[0xBF]}", gpp(4, 39), screen, font=font15)
-        #
-        render_text("rnd X:", gp(4, 40), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0xEC:0xF0])}", gpp(4, 40), screen, font=font15)
-        #
-        render_text("shl X:", gp(4, 41), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0xE0:0xE4])}", gpp(4, 41), screen, font=font15)
-        #
-        render_text("shr X:", gp(4, 42), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0xE4:0xF8])}", gpp(4, 42), screen, font=font15)
-        #
-        render_text("sar X:", gp(4, 43), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0xE8:0xEC])}", gpp(4, 43), screen, font=font15)
-        #
-        render_text("rcl X:", gp(4, 44), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{emu.opers_types_count[0xC0] + emu.opers_types_count[0xC5] + emu.opers_types_count[0xCA] + emu.opers_types_count[0xCF]}", gpp(4, 44), screen, font=font15)
-        #
-        render_text("rcr X:", gp(4, 45), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{emu.opers_types_count[0xD0] + emu.opers_types_count[0xD5] + emu.opers_types_count[0xDA] + emu.opers_types_count[0xDF]}", gpp(4, 45), screen, font=font15)
-        #
-        #
-        render_text("mov X,Y:", gp(5, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0xA1:0xA5]) + sum(emu.opers_types_count[0xA6:0xAA]) + sum(emu.opers_types_count[0xAB:0xAF])}", gpp(5, 34), screen, font=font15)
-        #
-        render_text("and X,Y:", gp(5, 35), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0xB1:0xB5]) + sum(emu.opers_types_count[0xB6:0xBA]) + sum(emu.opers_types_count[0xBB:0xBF])}", gpp(5, 35), screen, font=font15)
-        #
-        render_text("or X,Y:", gp(5, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0xC1:0xC5]) + sum(emu.opers_types_count[0xC6:0xCA]) + sum(emu.opers_types_count[0xCB:0xCF])}", gpp(5, 36), screen, font=font15)
-        #
-        render_text("xor X,Y:", gp(5, 37), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0xD1:0xD5]) + sum(emu.opers_types_count[0xD6:0xDA]) + sum(emu.opers_types_count[0xDB:0xDF])}", gpp(5, 37), screen, font=font15)
-        #
-        render_text("add X,Y:", gp(5, 38), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0x61:0x65]) + sum(emu.opers_types_count[0x66:0x6A]) + sum(emu.opers_types_count[0x6B:0x6F])}", gpp(5, 38), screen, font=font15)
-        #
-        render_text("adc X,Y:", gp(5, 39), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0x81:0x85]) + sum(emu.opers_types_count[0x86:0x8A]) + sum(emu.opers_types_count[0x8B:0x8F])}", gpp(5, 39), screen, font=font15)
-        #
-        render_text("sub X,Y:", gp(5, 40), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0x71:0x75]) + sum(emu.opers_types_count[0x76:0x7A]) + sum(emu.opers_types_count[0x7B:0x7F])}", gpp(5, 40), screen, font=font15)
-        #
-        render_text("sbb X,Y:", gp(5, 41), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0x91:0x95]) + sum(emu.opers_types_count[0x96:0x9A]) + sum(emu.opers_types_count[0x9B:0x9F])}", gpp(5, 41), screen, font=font15)
-        #
-        render_text("cmp X,Y:", gp(5, 42), screen, font=font15, centerx="right", color=(128, 128, 128))
-        render_text(f"{sum(emu.opers_types_count[0xF1:0xF5]) + sum(emu.opers_types_count[0xF6:0xFA]) + sum(emu.opers_types_count[0xFB:0xFF])}", gpp(5, 42), screen, font=font15)
+        if emu_version == 0:
+            render_text("hlt:", gp(2, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xEC:0xF0])}", gpp(2, 34), screen, font=font15)
+            #
+            render_text("jmp:", gp(2, 35), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xE8:0xEC])}", gpp(2, 35), screen, font=font15)
+            #
+            render_text("jmp X:", gp(2, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xF0:256])}", gpp(2, 36), screen, font=font15)
+            #
+            render_text("jF:", gp(2, 37), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xE0:0xE4])}", gpp(2, 37), screen, font=font15)
+            #
+            render_text("jnF:", gp(2, 38), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xE4:0xE8])}", gpp(2, 38), screen, font=font15)
+            #
+            render_text("jF X:", gp(2, 39), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xC0:0xD0])}", gpp(2, 39), screen, font=font15)
+            #
+            render_text("jnF X:", gp(2, 40), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xD0:0xE0])}", gpp(2, 40), screen, font=font15)
+            #
+            #
+            render_text("ld X:", gp(3, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x80:0x88])}", gpp(3, 34), screen, font=font15)
+            #
+            render_text("ld X,Y:", gp(3, 35), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x90:0xA0])}", gpp(3, 35), screen, font=font15)
+            #
+            render_text("ldi X:", gp(3, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x88:0x90])}", gpp(3, 36), screen, font=font15)
+            #
+            render_text("st X:", gp(3, 37), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xA0:0xA8])}", gpp(3, 37), screen, font=font15)
+            #
+            render_text("st X,Y:", gp(3, 38), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xB0:0xC0])}", gpp(3, 38), screen, font=font15)
+            #
+            #
+            render_text("neg X:", gp(4, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x44:0x48])}", gpp(4, 34), screen, font=font15)
+            #
+            render_text("inc X:", gp(4, 35), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x48:0x4C])}", gpp(4, 35), screen, font=font15)
+            #
+            render_text("dec X:", gp(4, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x4C:0x50])}", gpp(4, 36), screen, font=font15)
+            #
+            render_text("not X:", gp(4, 37), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x40:0x44])}", gpp(4, 37), screen, font=font15)
+            #
+            render_text("exp X:", gp(4, 38), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x5C:0x60])}", gpp(4, 38), screen, font=font15)
+            #
+            render_text("shl X:", gp(4, 39), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x50:0x54])}", gpp(4, 39), screen, font=font15)
+            #
+            render_text("shr X:", gp(4, 40), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x54:0x58])}", gpp(4, 40), screen, font=font15)
+            #
+            render_text("sar X:", gp(4, 41), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x48:0x4C])}", gpp(4, 41), screen, font=font15)
+            #
+            render_text("rcl X:", gp(4, 42), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x60:0x64])}", gpp(4, 42), screen, font=font15)
+            #
+            render_text("rcr X:", gp(4, 43), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x64:0x68])}", gpp(4, 43), screen, font=font15)
+            #
+            render_text("rnd X:", gp(4, 44), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xA8:0xB0])}", gpp(4, 44), screen, font=font15)
+            #
+            #
+            render_text("mov X,Y:", gp(5, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x01:0x04]) + sum(emu.opers_types_count[0x05:0x08])}", gpp(5, 34), screen, font=font15)
+            #
+            render_text("and X,Y:", gp(5, 35), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x09:0x0C]) + sum(emu.opers_types_count[0x0D:0x10])}", gpp(5, 35), screen, font=font15)
+            #
+            render_text("or X,Y:", gp(5, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x11:0x14]) + sum(emu.opers_types_count[0x15:0x18])}", gpp(5, 36), screen, font=font15)
+            #
+            render_text("xor X,Y:", gp(5, 37), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x19:0x1C]) + sum(emu.opers_types_count[0x1D:0x20])}", gpp(5, 37), screen, font=font15)
+            #
+            render_text("add X,Y:", gp(5, 38), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x21:0x24]) + sum(emu.opers_types_count[0x25:0x28])}", gpp(5, 38), screen, font=font15)
+            #
+            render_text("adc X,Y:", gp(5, 39), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x29:0x2C]) + sum(emu.opers_types_count[0x2D:0x30])}", gpp(5, 39), screen, font=font15)
+            #
+            render_text("sub X,Y:", gp(5, 40), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x31:0x34]) + sum(emu.opers_types_count[0x35:0x38])}", gpp(5, 40), screen, font=font15)
+            #
+            render_text("sbb X,Y:", gp(5, 41), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x39:0x3C]) + sum(emu.opers_types_count[0x3D:0x40])}", gpp(5, 41), screen, font=font15)
+            #
+            #
+            render_text("mov X,0:", gp(6, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x00] + emu.opers_types_count[0x04]}", gpp(6, 34), screen, font=font15)
+            #
+            render_text("and X,0:", gp(6, 35), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x08] + emu.opers_types_count[0x0C]}", gpp(6, 35), screen, font=font15)
+            #
+            render_text("or X,0:", gp(6, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x10] + emu.opers_types_count[0x14]}", gpp(6, 36), screen, font=font15)
+            #
+            render_text("xor X,0:", gp(6, 37), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x18] + emu.opers_types_count[0x1C]}", gpp(6, 37), screen, font=font15)
+            #
+            render_text("add X,0:", gp(6, 38), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x20] + emu.opers_types_count[0x24]}", gpp(6, 38), screen, font=font15)
+            #
+            render_text("adc X,0:", gp(6, 39), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x28] + emu.opers_types_count[0x2C]}", gpp(6, 39), screen, font=font15)
+            #
+            render_text("sub X,0:", gp(6, 40), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x30] + emu.opers_types_count[0x34]}", gpp(6, 40), screen, font=font15)
+            #
+            render_text("sbb X,0:", gp(6, 40), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x38] + emu.opers_types_count[0x3C]}", gpp(6, 40), screen, font=font15)
+            #
+        elif emu_version == 1:
+            render_text("nop:", gp(2, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0]}", gpp(2, 34), screen, font=font15)
+            #
+            render_text("hlt:", gp(2, 35), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[1]}", gpp(2, 35), screen, font=font15)
+            #
+            render_text("wait:", gp(2, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[2]}", gpp(2, 36), screen, font=font15)
+            #
+            render_text("jmp:", gp(2, 37), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[3]}", gpp(2, 37), screen, font=font15)
+            #
+            render_text("jmp X:", gp(2, 38), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[4:8])}", gpp(2, 38), screen, font=font15)
+            #
+            render_text("jF:", gp(2, 39), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[8:12])}", gpp(2, 39), screen, font=font15)
+            #
+            render_text("jnF:", gp(2, 40), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[12:16])}", gpp(2, 40), screen, font=font15)
+            #
+            render_text("jF X:", gp(2, 41), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[16:32])}", gpp(2, 41), screen, font=font15)
+            #
+            render_text("jnF X:", gp(2, 42), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[32:48])}", gpp(2, 42), screen, font=font15)
+            #
+            #
+            render_text("ld X:", gp(3, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x50:0x54])}", gpp(3, 34), screen, font=font15)
+            #
+            render_text("ld X,Y:", gp(3, 35), screen, font=font15,  centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x40:0x50])}", gpp(3, 35), screen, font=font15)
+            #
+            render_text("ldi X:", gp(3, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x54:0x58])}", gpp(3, 36), screen, font=font15)
+            #
+            render_text("st X:", gp(3, 37), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x30] + emu.opers_types_count[0x35] + emu.opers_types_count[0x3A] + emu.opers_types_count[0x3F]}", gpp(3, 37), screen, font=font15)
+            #
+            render_text("st X,Y:", gp(3, 38), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x31:0x35]) + sum(emu.opers_types_count[0x36:0x3A]) + sum(emu.opers_types_count[0x3B:0x40])}", gpp(3, 38), screen, font=font15)
+            #
+            #
+            render_text("clr X:", gp(4, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0xA0] + emu.opers_types_count[0xA5] + emu.opers_types_count[0xAA] + emu.opers_types_count[0xAF]}", gpp(4, 34), screen, font=font15)
+            #
+            render_text("neg X:", gp(4, 35), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x90] + emu.opers_types_count[0x95] + emu.opers_types_count[0x9A] + emu.opers_types_count[0x9F]}", gpp(4, 35), screen, font=font15)
+            #
+            render_text("inc X:", gp(4, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x60] + emu.opers_types_count[0x65] + emu.opers_types_count[0x6A] + emu.opers_types_count[0x6F]}", gpp(4, 36), screen, font=font15)
+            #
+            render_text("dec X:", gp(4, 37), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x70] + emu.opers_types_count[0x75] + emu.opers_types_count[0x7A] + emu.opers_types_count[0x7F]}", gpp(4, 37), screen, font=font15)
+            #
+            render_text("not X:", gp(4, 38), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x80] + emu.opers_types_count[0x85] + emu.opers_types_count[0x8A] + emu.opers_types_count[0x8F]}", gpp(4, 38), screen, font=font15)
+            #
+            render_text("test X:", gp(4, 39), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0xB0] + emu.opers_types_count[0xB5] + emu.opers_types_count[0xBA] + emu.opers_types_count[0xBF]}", gpp(4, 39), screen, font=font15)
+            #
+            render_text("rnd X:", gp(4, 40), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xEC:0xF0])}", gpp(4, 40), screen, font=font15)
+            #
+            render_text("shl X:", gp(4, 41), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xE0:0xE4])}", gpp(4, 41), screen, font=font15)
+            #
+            render_text("shr X:", gp(4, 42), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xE4:0xF8])}", gpp(4, 42), screen, font=font15)
+            #
+            render_text("sar X:", gp(4, 43), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xE8:0xEC])}", gpp(4, 43), screen, font=font15)
+            #
+            render_text("rcl X:", gp(4, 44), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0xC0] + emu.opers_types_count[0xC5] + emu.opers_types_count[0xCA] + emu.opers_types_count[0xCF]}", gpp(4, 44), screen, font=font15)
+            #
+            render_text("rcr X:", gp(4, 45), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0xD0] + emu.opers_types_count[0xD5] + emu.opers_types_count[0xDA] + emu.opers_types_count[0xDF]}", gpp(4, 45), screen, font=font15)
+            #
+            #
+            render_text("mov X,Y:", gp(5, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xA1:0xA5]) + sum(emu.opers_types_count[0xA6:0xAA]) + sum(emu.opers_types_count[0xAB:0xAF])}", gpp(5, 34), screen, font=font15)
+            #
+            render_text("and X,Y:", gp(5, 35), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xB1:0xB5]) + sum(emu.opers_types_count[0xB6:0xBA]) + sum(emu.opers_types_count[0xBB:0xBF])}", gpp(5, 35), screen, font=font15)
+            #
+            render_text("or X,Y:", gp(5, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xC1:0xC5]) + sum(emu.opers_types_count[0xC6:0xCA]) + sum(emu.opers_types_count[0xCB:0xCF])}", gpp(5, 36), screen, font=font15)
+            #
+            render_text("xor X,Y:", gp(5, 37), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xD1:0xD5]) + sum(emu.opers_types_count[0xD6:0xDA]) + sum(emu.opers_types_count[0xDB:0xDF])}", gpp(5, 37), screen, font=font15)
+            #
+            render_text("add X,Y:", gp(5, 38), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x61:0x65]) + sum(emu.opers_types_count[0x66:0x6A]) + sum(emu.opers_types_count[0x6B:0x6F])}", gpp(5, 38), screen, font=font15)
+            #
+            render_text("adc X,Y:", gp(5, 39), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x81:0x85]) + sum(emu.opers_types_count[0x86:0x8A]) + sum(emu.opers_types_count[0x8B:0x8F])}", gpp(5, 39), screen, font=font15)
+            #
+            render_text("sub X,Y:", gp(5, 40), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x71:0x75]) + sum(emu.opers_types_count[0x76:0x7A]) + sum(emu.opers_types_count[0x7B:0x7F])}", gpp(5, 40), screen, font=font15)
+            #
+            render_text("sbb X,Y:", gp(5, 41), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0x91:0x95]) + sum(emu.opers_types_count[0x96:0x9A]) + sum(emu.opers_types_count[0x9B:0x9F])}", gpp(5, 41), screen, font=font15)
+            #
+            render_text("cmp X,Y:", gp(5, 42), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{sum(emu.opers_types_count[0xF1:0xF5]) + sum(emu.opers_types_count[0xF6:0xFA]) + sum(emu.opers_types_count[0xFB:0xFF])}", gpp(5, 42), screen, font=font15)
     steps += 1
     #
     pygame.display.update()
