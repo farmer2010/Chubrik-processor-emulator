@@ -50,7 +50,7 @@ opcodes = [
         "jmp a",   "jmp a",   "jmp a",   "jmp a",   "jmp b",   "jmp b",   "jmp b",   "jmp b",   "jmp c",   "jmp c",   "jmp c",   "jmp c",   "jmp d",   "jmp d",   "jmp d",   "jmp d",
     ],
     [
-        "nop",    "hlt",     "ssp",     "jmp",     "jmp a",   "jmp b",  "jmp c",   "jmp d",   "jz",      "js",      "jc",     "jo",      "jnz",     "jns",     "jnc",     "jno",
+        "nop",    "hlt",     "wait",    "jmp",     "jmp a",   "jmp b",  "jmp c",   "jmp d",   "jz",      "js",      "jc",     "jo",      "jnz",     "jns",     "jnc",     "jno",
         "jz a",   "js a",    "jc a",    "jo a",    "jz b",    "js b",   "jc b",    "jo b",    "jz c",    "js c",    "jc c",   "jo c",    "jz d",    "js d",    "jc d",    "jo d",
         "jnz a",  "jns a",   "jnc a",   "jno a",   "jnz b",   "jns b",  "jnc b",   "jno b",   "jnz c",   "jns c",   "jnc c",  "jno c",   "jnz d",   "jns d",   "jnc d",   "jno d",
         "st a",   "st b,a",  "st c,a",  "st d,a",  "st a,b",  "st b",   "st c,b",  "st d,b",  "st a,c",  "st b,c",  "st c",   "st d,c",  "st a,d",  "st b,d",  "st c,d",  "st d",

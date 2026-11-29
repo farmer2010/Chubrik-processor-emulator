@@ -414,7 +414,7 @@ while keep_going:
         render_text("hlt:", gp(2, 35), screen, font=font15, centerx="right", color=(128, 128, 128))
         render_text(f"{emu.opers_types_count[1]}", gpp(2, 35), screen, font=font15)
         #
-        render_text("ssp:", gp(2, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
+        render_text("wait:", gp(2, 36), screen, font=font15, centerx="right", color=(128, 128, 128))
         render_text(f"{emu.opers_types_count[2]}", gpp(2, 36), screen, font=font15)
         #
         render_text("jmp:", gp(2, 37), screen, font=font15, centerx="right", color=(128, 128, 128))

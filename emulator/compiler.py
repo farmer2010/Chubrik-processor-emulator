@@ -5,7 +5,7 @@ spaces = [" ", "\n", "\t", chr(65279)]
 symb = [",", ":", "-", "+", "$", "@"]
 words = ["db", "equ"]
 directives = [".bank", ".include", ".set_speed", ".set_terminal_w", ".set_terminal_h"]
-all_commands = ["nop", "hlt", "ssp", "ld", "ldi", "st", "jmp", "jz", "js", "jc", "jo", "jnz", "jns", "jnc", "jno", "clr", "mov", "and", "or", "xor", "add", "adc", "sub", "sbb", "cmp", "test", "inc", "dec", "not", "neg", "rnd", "shl", "shr", "sar", "rcl", "rcr"]
+all_commands = ["nop", "hlt", "wait", "ld", "ldi", "st", "jmp", "jz", "js", "jc", "jo", "jnz", "jns", "jnc", "jno", "clr", "mov", "and", "or", "xor", "add", "adc", "sub", "sbb", "cmp", "test", "inc", "dec", "not", "neg", "rnd", "shl", "shr", "sar", "rcl", "rcr"]
 cmd1 = {"inc" : 0x60, "dec" : 0x70, "not" : 0x80, "neg" : 0x90, "clr" : 0xA0, "test" : 0xB0, "rcl" : 0xC0, "rcr" : 0xD0}
 cmd2 = {"add" : 0x60, "sub" : 0x70, "adc" : 0x80, "sbb" : 0x90, "mov" : 0xA0, "and" : 0xB0, "or" : 0xC0, "xor" : 0xD0, "cmp" : 0xF0}
 
@@ -25,7 +25,7 @@ command_notation = {
         "params_count" : 0,
         "block_double_reg" : 0
     },
-    "ssp" : {
+    "wait" : {
         "params" : ["no", "no"],
         "params_count" : 0,
         "block_double_reg" : 0
@@ -1034,7 +1034,6 @@ def compile(filename):
     #
     #ФИНАЛЬНОЕ ПРЕОБРАЗОВАНИЕ В БАЙТ - КОД
     #
-    #print(change_data)
     out = [0 for x in range(32768)]
     bl = [-1 for x in range(256)]
     addr = 0
@@ -1073,7 +1072,7 @@ def compile(filename):
             out[addr] = 0x01
             addr += 1
             code_length += 1
-        elif command == "ssp":
+        elif command == "wait":
             out[addr] = 0x02
             addr += 1
             code_length += 1
@@ -1242,5 +1241,5 @@ def compile(filename):
     return(out, console, 0, emu_param)
 
 if __name__ == "__main__":
-    res = compile("D:/projects/chuemu/emulator/files/programs/farmer_2010/test.asm")
+    res = compile("D:/projects/chuemu/test/test.asm")
     print(res[1])
