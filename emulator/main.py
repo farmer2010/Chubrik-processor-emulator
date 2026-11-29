@@ -527,8 +527,8 @@ while keep_going:
             render_text("sub X,0:", gp(6, 40), screen, font=font15, centerx="right", color=(128, 128, 128))
             render_text(f"{emu.opers_types_count[0x30] + emu.opers_types_count[0x34]}", gpp(6, 40), screen, font=font15)
             #
-            render_text("sbb X,0:", gp(6, 40), screen, font=font15, centerx="right", color=(128, 128, 128))
-            render_text(f"{emu.opers_types_count[0x38] + emu.opers_types_count[0x3C]}", gpp(6, 40), screen, font=font15)
+            render_text("sbb X,0:", gp(6, 41), screen, font=font15, centerx="right", color=(128, 128, 128))
+            render_text(f"{emu.opers_types_count[0x38] + emu.opers_types_count[0x3C]}", gpp(6, 41), screen, font=font15)
             #
         elif emu_version == 1:
             render_text("nop:", gp(2, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
