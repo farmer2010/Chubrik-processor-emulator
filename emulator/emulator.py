@@ -718,7 +718,8 @@ class Emulator():
                     elif 0xA0 <= opcode <= 0xA7:
                         self.st(self.reg[X], oper)
                     elif 0xA8 <= opcode <= 0xAF:
-                        self.reg[X] = self.rnd()
+                        self.reg[X] = rand(0, 255)
+                        self.index = (self.index + 1) % 256
                     elif 0xB0 <= opcode <= 0xBF:
                         self.stx(self.reg[X], self.reg[Y])
                     elif 0xC0 <= opcode <= 0xCF:

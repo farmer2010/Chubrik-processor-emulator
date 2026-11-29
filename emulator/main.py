@@ -275,7 +275,7 @@ while keep_going:
                         if mousepos[0] > 0 and mousepos[0] < 25 and mousepos[1] > 80 and mousepos[1] < 105:
                             mouse_connect = 0
                             draw_panel = 1
-                elif menu == "memory":#(W / 2 + 10, H - 90), (W / 2 - 90, H - 90) 80*80
+                elif menu == "memory":
                     if mousepos[1] > H - 90 and mousepos[1] < H - 10 and mousepos[0] > W / 2 - 90 and mousepos[0] < W / 2 + 90:
                         if mousepos[0] < W / 2 - 10:#left button
                             if page > 0:
