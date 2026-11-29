@@ -6,15 +6,15 @@ emuname = "Emulator v1.3"
 W = pygame.display.Info().current_w
 H = pygame.display.Info().current_h
 
-font80 = pygame.font.Font("files/fonts/Better VCR 6.1.ttf", 80)
-font48 = pygame.font.Font("files/fonts/Better VCR 6.1.ttf", 48)
-font32 = pygame.font.Font("files/fonts/Better VCR 6.1.ttf", 32)
-font24 = pygame.font.Font("files/fonts/Better VCR 6.1.ttf", 24)
-font16 = pygame.font.Font("files/fonts/Better VCR 6.1.ttf", 16)
-font15 = pygame.font.Font("files/fonts/Better VCR 6.1.ttf", 15)
-font14 = pygame.font.Font("files/fonts/Better VCR 6.1.ttf", 14)
-progfont = pygame.font.Font("files/fonts/Better VCR 6.1.ttf", 13)
-font_alert = pygame.font.Font("files/fonts/Better VCR 6.1.ttf", 32)
+font80 = pygame.font.Font("files/Better VCR 6.1.ttf", 80)
+font48 = pygame.font.Font("files/Better VCR 6.1.ttf", 48)
+font32 = pygame.font.Font("files/Better VCR 6.1.ttf", 32)
+font24 = pygame.font.Font("files/Better VCR 6.1.ttf", 24)
+font16 = pygame.font.Font("files/Better VCR 6.1.ttf", 16)
+font15 = pygame.font.Font("files/Better VCR 6.1.ttf", 15)
+font14 = pygame.font.Font("files/Better VCR 6.1.ttf", 14)
+progfont = pygame.font.Font("files/Better VCR 6.1.ttf", 13)
+font_alert = pygame.font.Font("files/Better VCR 6.1.ttf", 32)
 
 A = 0
 B = 1
@@ -26,9 +26,9 @@ s = 1
 c = 2
 o = 3
 
-texture = pygame.image.load("files/fonts/font.png")
+texture = pygame.image.load("files/font.png")
 
-sound = pygame.mixer.Sound("files/sound/Powerup5.wav")
+sound = pygame.mixer.Sound("files/beep.wav")
 
 opcodes = [
     [
