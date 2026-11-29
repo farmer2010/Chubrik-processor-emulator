@@ -105,6 +105,7 @@ change_console = 0
 menu = "main"
 console_scroll = 0
 draw_panel = 1
+emu_version = 1
 
 prev_time = 0
 steps = 0
@@ -252,6 +253,20 @@ while keep_going:
                         if mousepos[0] > 300 and mousepos[0] < 325 and mousepos[1] > 80 and mousepos[1] < 105:
                             mouse_connect = 0
                             draw_panel = 0
+                        #
+                        if mousepos[0] > 10 and mousepos[0] < 34:
+                            m = (mousepos[1] - 504) // 30
+                            if m >= 0 and m < 2 and mousepos[1] > m * 30 + 504 and mousepos[1] < m * 30 + 528:
+                                old = emu_version
+                                emu_version = m
+                                if emu_version != old:
+                                    if emu_version == 0:
+                                        texts[1] = "8"
+                                        texts[2] = "3"
+                                    elif emu_version == 1:
+                                        texts[1] = "12"
+                                        texts[2] = "4"
+                                    emu = Emulator(version=emu_version, console_w=int(texts[1]), console_h=int(texts[2]))
                     else:
                         if mousepos[0] > 0 and mousepos[0] < 25 and mousepos[1] > 80 and mousepos[1] < 105:
                             mouse_connect = 0
@@ -346,6 +361,8 @@ while keep_going:
             #
             if emu.toggle_keys:
                 screen.blit(radiobutton_img, (13, 406))
+            #
+            screen.blit(radiobutton_img, (13, 507 + emu_version * 30))
     elif menu == "console":
         screen.blit(console_background, (0, 30))
         lines = emu.compilation_console.split("\n")

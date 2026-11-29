@@ -53,7 +53,7 @@ def to_unsigned(x):
         return(x)
 
 class Emulator():
-    def __init__(self, console_w=12, console_h=4):
+    def __init__(self, console_w=12, console_h=4, version=1):
         self.console_w = console_w
         self.console_h = console_h
         self.bank = 1
@@ -73,7 +73,7 @@ class Emulator():
         self.stop = 0#была ли программа остановлена
         self.breakpoint = 0
         self.pause = 1
-        self.version = 2
+        self.version = version#0 - компьютер v1, 1 - компьютер v2
         #
         self.reg = [0, 0, 0, 0]#регистры
         self.flags = [0, 0, 0, 0]#флаги
@@ -106,6 +106,14 @@ class Emulator():
         self.compilation_error = 0
         self.file_not_found = 0
         self.invalid_console_scale = 0
+        #
+        global s, c
+        if self.version == 1:
+            s = 1
+            c = 2
+        elif self.version == 0:
+            c = 1
+            s = 2
 
     #
     #ЗАГРУЗКА/ОЧИСТКА
@@ -151,23 +159,34 @@ class Emulator():
         if not self.invalid_console_scale:
             if self.filename != "":
                 #
-                res = compile(self.filename)
-                code = res[0]
-                self.compilation_console = res[1]
-                if res[2]:
-                    self.compilation_error = 1
-                else:
-                    param = res[3]
-                    if param["speed"] != -1:
-                        self.speed = param["speed"]
-                    w = self.console_w if param["terminal_w"] == -1 else param["terminal_w"]
-                    h = self.console_h if param["terminal_h"] == -1 else param["terminal_h"]
-                    if w != self.console_w and h != self.console_h:
-                        self.change_console_scale(w, h)
-                    for i in range(len(code)):  #во время загрузки программы можно переключать режим работы дисплея,
-                        self.memory[i] = code[i]#писать данные на дисплей, но нельзя переключать банки памяти
-                        if i >= 0x3A and i <= 0x7F and i != 0x3D and i != 0x3C:
-                            self.update_ports(i, code[i])
+                if self.version == 1:
+                    res = compile(self.filename)
+                    code = res[0]
+                    self.compilation_console = res[1]
+                    if res[2]:
+                        self.compilation_error = 1
+                    else:
+                        param = res[3]
+                        if param["speed"] != -1:
+                            self.speed = param["speed"]
+                        w = self.console_w if param["terminal_w"] == -1 else param["terminal_w"]
+                        h = self.console_h if param["terminal_h"] == -1 else param["terminal_h"]
+                        if w != self.console_w and h != self.console_h:
+                            self.change_console_scale(w, h)
+                        for i in range(len(code)):  #во время загрузки программы можно переключать режим работы дисплея,
+                            self.memory[i] = code[i]#писать данные на дисплей, но нельзя переключать банки памяти
+                            if i >= 0x3A and i <= 0x7F and i != 0x3D and i != 0x3C:
+                                self.update_ports(i, code[i])
+                elif self.version == 0:
+                    file = open(self.filename, "r", encoding="utf-8")
+                    txt = file.read()
+                    file.close()
+                    #
+                    code = txt.split(", ")
+                    for ind in range(len(code)):
+                        self.memory[ind] = int(code[ind], 0)
+                        if ind >= 0x3E and ind <= 0x5F:
+                            self.update_ports(ind, int(code[ind], 0))
 
     def change_console_scale(self, w, h):
         if w != 0 and h != 0:
@@ -309,16 +328,16 @@ class Emulator():
     def write(self, ind, value):
         if ind < 128:
             self.memory[ind] = value
-            if ind >= 0x3A:
+            if (ind >= 0x3A and self.version == 1) or (0x3E <= ind <= 0x5F and self.version == 0):
                 self.update_ports(ind, value)
-            if ind == 0x3F:
+            if ind == 0x3F and self.version == 1:
                 self.bank = max(value, 1)
         else:
             self.memory[ind + (self.bank - 1) * 128] = value#если индекс выходит за общую область, пишем данные в нужный банк
 
     def read(self, ind):
         if ind < 128:
-            if ind == 0x3E:#при считывании с порта 3E он обнуляется, потому что в него идет ввод с клавиатуры
+            if ind == 0x3E and self.version == 1:#при считывании с порта 3E он обнуляется, потому что в него идет ввод с клавиатуры
                 d = self.memory[ind]
                 self.memory[ind] = 0
                 return(d)
@@ -327,29 +346,40 @@ class Emulator():
             return(self.memory[ind + (self.bank - 1) * 128])
 
     def update_ports(self, ind, value):
-        if ind == 0x3A and self.enable_indicator:
+        if ((ind == 0x3A and self.version == 1) or (ind == 0x40 and self.version == 0)) and self.enable_indicator:
             self.indicator_b1 = value
-        elif ind == 0x3B and self.enable_indicator:
+        elif ind == 0x3B and self.enable_indicator and self.version == 1:
             self.indicator_b2 = value
-        elif ind == 0x3E:
-            if value & 16 > 0:#подключение дисплея
-                if value & 32 > 0:
-                    self.enable_display = 2
+        elif (ind == 0x3E and self.version == 1) or (ind == 0x3F and self.version == 0):
+            if self.version == 1:
+                if value & 16 > 0:#подключение дисплея
+                    if value & 32 > 0:
+                        self.enable_display = 2
+                    else:
+                        self.enable_display = 1
                 else:
-                    self.enable_display = 1
-            else:
+                    self.enable_display = 0
+                #
+                if value & 4 > 0:#подключение индикатора
+                    if value & 8 > 0:
+                        self.enable_indicator = 2
+                    else:
+                        self.enable_indicator = 1
+                else:
+                    self.enable_indicator = 0
+                #
+                self.enable_console = value % 2#подключение консоли
+            elif self.version == 0:
                 self.enable_display = 0
-            #
-            if value & 4 > 0:#подключение индикатора
-                if value & 8 > 0:
-                    self.enable_indicator = 2
-                else:
-                    self.enable_indicator = 1
-            else:
                 self.enable_indicator = 0
-            #
-            self.enable_console = value % 2#подключение консоли
-        elif ind == 0x3C and self.enable_console:
+                self.enable_console = 0
+                if value == 0x80:
+                    self.enable_display = 1
+                elif value == 0x40:
+                    self.enable_console = 1
+                elif value == 0x10:
+                    self.enable_indicator = 1
+        elif ind == 0x3C and self.enable_console and self.version == 1:
             self.bell = not self.bell
             if value >= 32 and value != 0x98:
                 self.console[-1][self.console_index] = self.font[value]
@@ -383,7 +413,7 @@ class Emulator():
                 self.console_index = max(0, self.console_index - 1)
             elif value == 0x13:
                 self.console_index = min(self.console_w - 1, self.console_index + 1)
-        elif ind == 0x3D:
+        elif ind == 0x3D and self.version == 1:
             self.console_buffer.append(value)
             if len(self.console_buffer) == 6:
                 if self.enable_console:
@@ -396,7 +426,14 @@ class Emulator():
                         self.console.append([self.font[0] for i in range(self.console_w)])
                 #
                 self.console_buffer = []
-        elif 0x40 <= ind <= 0x7F:
+        elif ind == 0x40 and self.enable_console and self.version == 0:
+            if value >= 32 and value != 0x98 and value != 0x80:
+                for i in range(self.console_h):
+                    if i > 0:
+                        self.console[i - 1][-1] = self.console[i][0]
+                    self.console[i] = self.console[i][1:] + [self.font[0]]
+                self.console[-1][-1] = self.font[value]
+        elif 0x40 <= ind <= 0x7F and self.enable_display:
             self.write_display(value, ind)
 
     def write_display(self, byte, ind):
@@ -605,96 +642,194 @@ class Emulator():
                 hor = opcode & 0x0F#колонки в таблице опкодов
                 vert = (opcode & 0xF0) >> 4#строки в таблице опкодов
                 #
-                #X и Y - не X и Y из документации. X - модуль по строкам таблицы(abcd abcd abcd abcd)
-                #Y - целочисленное деление по строкам таблицы(aaaa bbbb cccc dddd)
-                X = (opcode & 0x0F) % 4
-                Y = (opcode & 0x0F) // 4
-                F = (opcode & 0x0F) % 4#необходимый флаг
-                #
-                #счетчик увеличивается в функции операции на 1 или 2 в зависимости от наличия операнда
-                if opcode == 0x00:
-                    self.index = (self.index + 1) % 256
-                elif opcode == 0x01:
-                    pass#stop
-                    self.stop = 1
-                elif opcode == 0x02:
-                    if b:
-                        self.index = (self.index + 1) % 256
-                        b = 0
-                        break
-                    else:
-                        self.breakpoint = 1
-                elif opcode == 0x03:
-                    self.jmp(oper)
-                elif 0x04 <= opcode <= 0x07:
-                    self.jmpx(self.reg[X])
-                elif 0x08 <= opcode <= 0x0B:
-                    self.jf(self.flags[F], oper)
-                elif 0x0C <= opcode <= 0x0F:
-                    self.jnf(self.flags[F], oper)
-                elif 0x10 <= opcode <= 0x1F:
-                    self.jfx(self.flags[F], self.reg[Y])
-                elif 0x20 <= opcode <= 0x2F:
-                    self.jnfx(self.flags[F], self.reg[Y])
-                elif 0x30 <= opcode <= 0x3F:
-                    if hor % 5 == 0:
-                        self.st(self.reg[X], oper)
-                    else:
-                        self.stx(self.reg[X], self.reg[Y])
-                elif 0x40 <= opcode <= 0x4F:
-                    self.reg[X] = self.ldx(self.reg[Y])
-                elif 0x50 <= opcode <= 0x53:
-                    self.reg[X] = self.ld(oper)
-                elif 0x54 <= opcode <= 0x57:
-                    self.reg[X] = self.ldi(oper)
-                elif 0x60 <= opcode <= 0xDF or 0xF0 <= opcode <= 0xFF:
-                    if hor % 5 == 0:
-                        if vert == 6:
-                            self.reg[X] = self.inc(self.reg[X])
-                        elif vert == 7:
-                            self.reg[X] = self.dec(self.reg[X])
-                        elif vert == 8:
-                            self.reg[X] = self.f_not(self.reg[X])
-                        elif vert == 9:
-                            self.reg[X] = self.neg(self.reg[X])
-                        elif vert == 10:
-                            self.reg[X] = self.clr()
-                        elif vert == 11:
-                            self.test(self.reg[X])
-                        elif vert == 12:
-                            self.reg[X] = self.rcl(self.reg[X])
-                        elif vert == 13:
-                            self.reg[X] = self.rcr(self.reg[X])
-                    else:
-                        if vert == 6:
-                            self.reg[X] = self.add(self.reg[X], self.reg[Y])
-                        elif vert == 7:
-                            self.reg[X] = self.sub(self.reg[X], self.reg[Y])
-                        elif vert == 8:
-                            self.reg[X] = self.adc(self.reg[X], self.reg[Y])
-                        elif vert == 9:
-                            self.reg[X] = self.sbb(self.reg[X], self.reg[Y])
-                        elif vert == 10:
-                            self.reg[X] = self.mov(self.reg[Y])
-                        elif vert == 11:
-                            self.reg[X] = self.f_and(self.reg[X], self.reg[Y])
-                        elif vert == 12:
-                            self.reg[X] = self.f_or(self.reg[X], self.reg[Y])
-                        elif vert == 13:
-                            self.reg[X] = self.f_xor(self.reg[X], self.reg[Y])
-                        elif vert == 15:
-                            self.cmp(self.reg[X], self.reg[Y])
+                if self.version == 0:
+                    X = hor % 4
+                    Y = hor // 4
+                    F = hor % 4
                     #
-                elif 0xE0 <= opcode <= 0xE3:
-                    self.reg[X] = self.shl(self.reg[X])
-                elif 0xE4 <= opcode <= 0xE7:
-                    self.reg[X] = self.shr(self.reg[X])
-                elif 0xE8 <= opcode <= 0xEB:
-                    self.reg[X] = self.sar(self.reg[X])
-                elif 0xEC <= opcode <= 0xEF:
-                    self.reg[X] = self.rnd()
-                else:
-                    self.index = (self.index + 1) % 256
+                    r1 = A if hor % 8 < 4 else X
+                    r2 = X if hor % 8 < 4 else A
+                    if 0x00 <= opcode <= 0x07:#mov
+                        if r1 == r2:
+                            self.reg[r1] = self.mov(0)
+                        else:
+                            self.reg[r1] = self.mov(self.reg[r2])
+                    elif 0x08 <= opcode <= 0x0F:#and
+                        if r1 == r2:
+                            self.reg[r1] = self.f_and(self.reg[r1], 0)
+                        else:
+                            self.reg[r1] = self.f_and(self.reg[r1], self.reg[r2])
+                    elif 0x10 <= opcode <= 0x17:#or
+                        if r1 == r2:
+                            self.f_or(self.reg[r1], 0)
+                        else:
+                            self.reg[r1] = self.f_or(self.reg[r1], self.reg[r2])
+                    elif 0x18 <= opcode <= 0x1F:#xor
+                        if r1 == r2:
+                            self.f_xor(self.reg[r1], 0)
+                        else:
+                            self.reg[r1] = self.f_xor(self.reg[r1], self.reg[r2])
+                    elif 0x20 <= opcode <= 0x27:#add
+                        if r1 == r2:
+                            self.reg[r1] = self.add(self.reg[r1], 0)
+                        else:
+                            self.reg[r1] = self.add(self.reg[r1], self.reg[r2])
+                    elif 0x28 <= opcode <= 0x2F:#adc
+                        if r1 == r2:
+                            self.reg[r1] = self.adc(self.reg[r1], 0)
+                        else:
+                            self.reg[r1] = self.adc(self.reg[r1], self.reg[r2])
+                    elif 0x30 <= opcode <= 0x37:#sub
+                        if r1 == r2:
+                            self.reg[r1] = self.sub(self.reg[r1], 0)
+                        else:
+                            self.reg[r1] = self.sub(self.reg[r1], self.reg[r2])
+                    elif 0x38 <= opcode <= 0x3F:#sbb
+                        if r1 == r2:
+                            self.reg[r1] = self.sbb(self.reg[r1], 0)
+                        else:
+                            self.reg[r1] = self.sbb(self.reg[r1], self.reg[r2])
+                    elif 0x40 <= opcode <= 0x43:
+                        self.reg[X] = self.f_not(self.reg[X])
+                    elif 0x44 <= opcode <= 0x47:
+                        self.reg[X] = self.neg(self.reg[X])
+                    elif 0x48 <= opcode <= 0x4B:
+                        self.reg[X] = self.inc(self.reg[X])
+                    elif 0x4C <= opcode <= 0x4F:
+                        self.reg[X] = self.dec(self.reg[X])
+                    elif 0x50 <= opcode <= 0x53:
+                        self.reg[X] = self.shl(self.reg[X])
+                    elif 0x54 <= opcode <= 0x57:
+                        self.reg[X] = self.shr(self.reg[X])
+                    elif 0x58 <= opcode <= 0x5B:
+                        self.reg[X] = self.sar(self.reg[X])
+                    elif 0x5C <= opcode <= 0x5F:
+                        self.reg[X] = self.exp(self.flags[c])
+                    elif 0x60 <= opcode <= 0x63:
+                        self.reg[X] = self.rcl(self.reg[X])
+                    elif 0x64 <= opcode <= 0x67:
+                        self.reg[X] = self.rcr(self.reg[X])
+                    elif 0x80 <= opcode <= 0x87:
+                        self.reg[X] = self.ld(oper)
+                    elif 0x88 <= opcode <= 0x8F:
+                        self.reg[X] = self.ldi(oper)
+                    elif 0x90 <= opcode <= 0x9F:
+                        self.reg[X] = self.ldx(self.reg[Y])
+                    elif 0xA0 <= opcode <= 0xA7:
+                        self.st(self.reg[X], oper)
+                    elif 0xA8 <= opcode <= 0xAF:
+                        self.reg[X] = self.rnd()
+                    elif 0xB0 <= opcode <= 0xBF:
+                        self.stx(self.reg[X], self.reg[Y])
+                    elif 0xC0 <= opcode <= 0xCF:
+                        self.jfx(self.flags[F], self.reg[Y])
+                    elif 0xD0 <= opcode <= 0xDF:
+                        self.jnfx(self.flags[F], self.reg[Y])
+                    elif 0xE0 <= opcode <= 0xE3:
+                        self.jf(self.flags[F], oper)
+                    elif 0xE4 <= opcode <= 0xE7:
+                        self.jnf(self.flags[F], oper)
+                    elif 0xE8 <= opcode <= 0xEB:
+                        self.jmp(oper)
+                    elif 0xEC <= opcode <= 0xEF:#hlt
+                        pass#stop
+                        self.stop = 1
+                    elif 0xF0 <= opcode <= 0xFF:
+                        self.jmpx(self.reg[Y])
+                    else:
+                        self.index = (self.index + 1) % 256
+                        print(opcode)
+                elif self.version == 1:#компьютер v2
+                    #X и Y - не X и Y из документации. X - модуль по строкам таблицы(abcd abcd abcd abcd)
+                    #Y - целочисленное деление по строкам таблицы(aaaa bbbb cccc dddd)
+                    X = (opcode & 0x0F) % 4
+                    Y = (opcode & 0x0F) // 4
+                    F = (opcode & 0x0F) % 4#флаг
+                    #
+                    #счетчик увеличивается в функции операции на 1 или 2 в зависимости от наличия операнда
+                    if opcode == 0x00:
+                        self.index = (self.index + 1) % 256
+                    elif opcode == 0x01:
+                        pass#stop
+                        self.stop = 1
+                    elif opcode == 0x02:
+                        if b:
+                            self.index = (self.index + 1) % 256
+                            b = 0
+                            break
+                        else:
+                            self.breakpoint = 1
+                    elif opcode == 0x03:
+                        self.jmp(oper)
+                    elif 0x04 <= opcode <= 0x07:
+                        self.jmpx(self.reg[X])
+                    elif 0x08 <= opcode <= 0x0B:
+                        self.jf(self.flags[F], oper)
+                    elif 0x0C <= opcode <= 0x0F:
+                        self.jnf(self.flags[F], oper)
+                    elif 0x10 <= opcode <= 0x1F:
+                        self.jfx(self.flags[F], self.reg[Y])
+                    elif 0x20 <= opcode <= 0x2F:
+                        self.jnfx(self.flags[F], self.reg[Y])
+                    elif 0x30 <= opcode <= 0x3F:
+                        if hor % 5 == 0:
+                            self.st(self.reg[X], oper)
+                        else:
+                            self.stx(self.reg[X], self.reg[Y])
+                    elif 0x40 <= opcode <= 0x4F:
+                        self.reg[X] = self.ldx(self.reg[Y])
+                    elif 0x50 <= opcode <= 0x53:
+                        self.reg[X] = self.ld(oper)
+                    elif 0x54 <= opcode <= 0x57:
+                        self.reg[X] = self.ldi(oper)
+                    elif 0x60 <= opcode <= 0xDF or 0xF0 <= opcode <= 0xFF:
+                        if hor % 5 == 0:
+                            if vert == 6:
+                                self.reg[X] = self.inc(self.reg[X])
+                            elif vert == 7:
+                                self.reg[X] = self.dec(self.reg[X])
+                            elif vert == 8:
+                                self.reg[X] = self.f_not(self.reg[X])
+                            elif vert == 9:
+                                self.reg[X] = self.neg(self.reg[X])
+                            elif vert == 10:
+                                self.reg[X] = self.clr()
+                            elif vert == 11:
+                                self.test(self.reg[X])
+                            elif vert == 12:
+                                self.reg[X] = self.rcl(self.reg[X])
+                            elif vert == 13:
+                                self.reg[X] = self.rcr(self.reg[X])
+                        else:
+                            if vert == 6:
+                                self.reg[X] = self.add(self.reg[X], self.reg[Y])
+                            elif vert == 7:
+                                self.reg[X] = self.sub(self.reg[X], self.reg[Y])
+                            elif vert == 8:
+                                self.reg[X] = self.adc(self.reg[X], self.reg[Y])
+                            elif vert == 9:
+                                self.reg[X] = self.sbb(self.reg[X], self.reg[Y])
+                            elif vert == 10:
+                                self.reg[X] = self.mov(self.reg[Y])
+                            elif vert == 11:
+                                self.reg[X] = self.f_and(self.reg[X], self.reg[Y])
+                            elif vert == 12:
+                                self.reg[X] = self.f_or(self.reg[X], self.reg[Y])
+                            elif vert == 13:
+                                self.reg[X] = self.f_xor(self.reg[X], self.reg[Y])
+                            elif vert == 15:
+                                self.cmp(self.reg[X], self.reg[Y])
+                        #
+                    elif 0xE0 <= opcode <= 0xE3:
+                        self.reg[X] = self.shl(self.reg[X])
+                    elif 0xE4 <= opcode <= 0xE7:
+                        self.reg[X] = self.shr(self.reg[X])
+                    elif 0xE8 <= opcode <= 0xEB:
+                        self.reg[X] = self.sar(self.reg[X])
+                    elif 0xEC <= opcode <= 0xEF:
+                        self.reg[X] = self.rnd()
+                    else:
+                        self.index = (self.index + 1) % 256
         return(counter)#возвращает количество пройденных шагов
 
     #
@@ -845,6 +980,12 @@ class Emulator():
         self.flags[s] = out % 256 > 127
         self.index = (self.index + 1) % 256
         return(out % 256)
+
+    def exp(self, F):
+        out = F * 255
+        self.flags[z] = out == 0
+        self.flags[s] = out > 127
+        return(out)
 
     def f_not(self, X):
         out = ~X & 0xFF
