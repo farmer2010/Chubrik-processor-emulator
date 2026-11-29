@@ -107,6 +107,10 @@ console_scroll = 0
 draw_panel = 1
 emu_version = 1
 
+terminal_connect_name = ["disabled", "enabled"]
+display_connect_name = ["disabled", "monochrome", "colored"]
+indicator_connect_name = ["disabled", "unsigned", "signed"]
+
 prev_time = 0
 steps = 0
 tps = 0
@@ -345,9 +349,9 @@ while keep_going:
             render_text(f"              {int(emu.flags[2])}", (5, 120), screen, font=font14)
             render_text(f"                    {int(emu.flags[3])}", (5, 120), screen, font=font14)
             render_text(f"bank:      {emu.bank}", (5, 140), screen, font=font14)
-            render_text(f"display:   {emu.enable_display}", (5, 160), screen, font=font14)
-            render_text(f"indicator: {emu.enable_indicator}", (5, 180), screen, font=font14)
-            render_text(f"terminal:  {emu.enable_console}", (5, 200), screen, font=font14)
+            render_text(f"display:   {display_connect_name[emu.enable_display]}", (5, 160), screen, font=font14)
+            render_text(f"indicator: {indicator_connect_name[emu.enable_indicator]}", (5, 180), screen, font=font14)
+            render_text(f"terminal:  {terminal_connect_name[emu.enable_console]}", (5, 200), screen, font=font14)
             #
             for i in range(3):
                 t = get_param_text(i)
@@ -529,7 +533,6 @@ while keep_going:
             #
             render_text("sbb X,0:", gp(6, 41), screen, font=font15, centerx="right", color=(128, 128, 128))
             render_text(f"{emu.opers_types_count[0x38] + emu.opers_types_count[0x3C]}", gpp(6, 41), screen, font=font15)
-            #
         elif emu_version == 1:
             render_text("nop:", gp(2, 34), screen, font=font15, centerx="right", color=(128, 128, 128))
             render_text(f"{emu.opers_types_count[0]}", gpp(2, 34), screen, font=font15)
