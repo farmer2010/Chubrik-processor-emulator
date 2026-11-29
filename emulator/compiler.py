@@ -308,7 +308,7 @@ def test_param(param, target_param_types, code, labels, max_string_len=1):
                     return(console_changes, 1)
     return("", 0)
 
-def get_error(err_code, line_ind, pos, filename, token=Token(" ")):
+def get_error(err_code, line_ind, pos, filename, token=Token(" "), token2=Token(" ")):
     file = open(filename, "r", encoding="utf-8")
     code = file.read()
     file.close()
@@ -366,7 +366,7 @@ def get_error(err_code, line_ind, pos, filename, token=Token(" ")):
     elif err_code == 20:
         res += f"Memory overflow: bank {token} > 255"
     elif err_code == 21:
-        res += f"Data overflow from bank {token} to next bank"
+        res += f"Data overflow from bank {token} to next bank; {token2} bytes overflow"
     elif err_code == 22:
         res += f"File \"{token}\" was included earlier\n"
     elif err_code == 23:
@@ -1058,7 +1058,8 @@ def compile(filename):
                 la = addr
                 out[addr] = int(number.text, base=0)
                 if addr // 128 != (addr + 1) // 128 and n != len(line[2]) - 1:
-                    console += get_error(21, number.line_ind, number.symb_ind, number.filaname, addr // 128)
+                    next_number = line[2][n + 1]
+                    console += get_error(21, next_number.line_ind, next_number.symb_ind, next_number.filename, token=addr // 128, token2=len(line[2]) - 1 - n)
                     return([], console, 1)
                 addr += 1
                 code_length += 1
