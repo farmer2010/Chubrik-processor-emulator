@@ -403,7 +403,7 @@ while keep_going:
         for i in range(32):
             for j in range(8):
                 ind = j * 32 + i
-                render_text(f"{opcodes[ind] if opcodes[ind] != 0 else f"0x{ind:02X}"}:", gp(j, i), screen, font=font15, centerx="right", color=(128, 128, 128))
+                render_text(f"{opcodes[emu_version][ind] if opcodes[emu_version][ind] != 0 else f"0x{ind:02X}"}:", gp(j, i), screen, font=font15, centerx="right", color=(128, 128, 128))
                 render_text(f"{emu.opers_types_count[ind]}", gpp(j, i), screen, font=font15)
         render_text(f"All: {emu.opers_count}", (W / 2 - 800 - 5, H / 2 - 400 - 32), screen, font=font15)
         #

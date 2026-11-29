@@ -738,7 +738,6 @@ class Emulator():
                         self.jmpx(self.reg[Y])
                     else:
                         self.index = (self.index + 1) % 256
-                        print(opcode)
                 elif self.version == 1:#компьютер v2
                     #X и Y - не X и Y из документации. X - модуль по строкам таблицы(abcd abcd abcd abcd)
                     #Y - целочисленное деление по строкам таблицы(aaaa bbbb cccc dddd)
