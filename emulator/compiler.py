@@ -565,18 +565,33 @@ def tokenise(filename, files):
 
 
 def compile(filename):
+    emu_param = {"speed": -1, "terminal_w": -1, "terminal_h": -1}
     code = ""
-    try:
-        file = open(filename, "r", encoding="utf-8")
-        code = file.read()
-        file.close()
-    except:
-        pass
     console = ""
     t = "Restart: " + filename
     console += f"=={"=" * max(len(t), 100)}==\n"
     console += f"=={" " * int(50 - len(t) / 2)}{t}{" " * math.ceil(50 - len(t) / 2)}==\n"
     console += f"=={"=" * max(len(t), 100)}==\n\n"
+    if filename.split(".")[-1] == "asm":
+        try:
+            file = open(filename, "r", encoding="utf-8")
+            code = file.read()
+            file.close()
+        except:
+            pass
+    elif filename.split(".")[-1] == "bin":
+        try:
+            file = open(filename, "rb")
+            data = file.read()
+            file.close()
+        except:
+            console += f"File \"{filename}\" not found"
+            return([], console, 1, emu_param)
+        #
+        c = []
+        for i in range(min(32768, len(data))):
+            c.append(data[i])
+        return(c, console, 0, emu_param)
     #
     #ТОКЕНАЙЗЕР И ПРЕПРОЦЕССОР
     #
@@ -1016,7 +1031,6 @@ def compile(filename):
     #
     #.set_speed, .set_terminal_w, .set_terminal_h
     #
-    emu_param = {"speed" : -1, "terminal_w" : -1, "terminal_h" : -1}
     for line in commands:
         if line[0] == ".set_speed":
             emu_param["speed"] = int(line[1].text)

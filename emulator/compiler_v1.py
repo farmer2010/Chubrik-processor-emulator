@@ -325,13 +325,27 @@ def compile_v1(filename):
     console += f"=={" " * int(50 - len(t) / 2)}{t}{" " * math.ceil(50 - len(t) / 2)}==\n"
     console += f"=={"=" * max(len(t), 100)}==\n\n"
     code = ""
-    try:
-        file = open(filename, "r", encoding="utf-8")
-        code = file.read()
-        file.close()
-    except:
-        console += f"File \"{filename}\" not found"
-        return([], console, 1)
+    if filename.split(".")[-1] == "asm":
+        try:
+            file = open(filename, "r", encoding="utf-8")
+            code = file.read()
+            file.close()
+        except:
+            console += f"File \"{filename}\" not found"
+            return([], console, 1)
+    elif filename.split(".")[-1] == "bin":
+        try:
+            file = open(filename, "rb")
+            data = file.read()
+            file.close()
+        except:
+            console += f"File \"{filename}\" not found"
+            return([], console, 1)
+        #
+        c = []
+        for i in range(min(256, len(data))):
+            c.append(data[i])
+        return(c, console, 0)
     #
     #ТОКЕНАЙЗЕР
     #
