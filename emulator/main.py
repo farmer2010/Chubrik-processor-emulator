@@ -25,7 +25,10 @@ up_buttons_img.blit(get_button_image(150, 30, 0, color=(180, 180, 180), text="sh
 up_buttons_img.blit(get_button_image(150, 30, 0, color=(180, 180, 180), text="counter", font=font16), (750, 0))
 up_buttons_img.blit(get_button_image(150, 30, 0, color=(180, 180, 180), text="save state", font=font16), (900, 0))
 up_buttons_img.blit(get_button_image(150, 30, 0, color=(180, 180, 180), text="load state", font=font16), (1050, 0))
-up_buttons_img.blit(get_button_image(W - 1200, 30, 0, color=(180, 180, 180)), (1200, 0))
+up_buttons_img.blit(get_button_image(30, 30, 0, color=(180, 180, 180), text="x", font=font16), (W - 30, 0))
+up_buttons_img.blit(get_button_image(30, 30, 1, color=(90, 90, 90), text=chr(0x25A1), font=font16), (W - 60, 0))
+up_buttons_img.blit(get_button_image(30, 30, 0, color=(180, 180, 180), text="-", font=font16), (W - 90, 0))
+up_buttons_img.blit(get_button_image(W - 1290, 30, 0, color=(180, 180, 180)), (1200, 0))
 
 left_buttons_img = get_button_image(300, H - 30, 0, color=(180, 180, 180))
 render_text("SPEED:", (5, 200), left_buttons_img, font=font14)
@@ -233,6 +236,12 @@ while keep_going:
                         filename = crossfiledialog.open_file(start_dir=os.path.abspath("files/saves/"), filter=["*.dat"])
                         if filename != None:
                             emu.load_state(filename)
+                    if mousepos[0] > W - 30:#X
+                        keep_going = 0
+                    elif mousepos[0] > W - 60:#□
+                        pass
+                    elif mousepos[0] > W - 90:
+                        pygame.display.iconify()
                 #
                 if menu == "main":
                     if draw_panel:
