@@ -1,3 +1,5 @@
+import math
+
 spaces = [" ", "\n", "\t", chr(65279)]
 symb = [",", ":", "-", "+", "$"]
 words = ["db", "equ"]
@@ -316,9 +318,20 @@ def get_error(err_code, line_ind, pos, code, token=Token(" ")):
     res += "\n\n"
     return(res)
 
-def compile_v1(code):
-    #
+def compile_v1(filename):
     console = ""
+    t = "Restart: " + filename
+    console += f"=={"=" * max(len(t), 100)}==\n"
+    console += f"=={" " * int(50 - len(t) / 2)}{t}{" " * math.ceil(50 - len(t) / 2)}==\n"
+    console += f"=={"=" * max(len(t), 100)}==\n\n"
+    code = ""
+    try:
+        file = open(filename, "r", encoding="utf-8")
+        code = file.read()
+        file.close()
+    except:
+        console += f"File \"{filename}\" not found"
+        return([], console, 1)
     #
     #ТОКЕНАЙЗЕР
     #

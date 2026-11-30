@@ -179,18 +179,9 @@ class Emulator():
                             if i >= 0x3A and i <= 0x7F and i != 0x3D and i != 0x3C:
                                 self.update_ports(i, code[i])
                 elif self.version == 0:
-                    file = open(self.filename, "r", encoding="utf-8")
-                    txt = file.read()
-                    file.close()
-                    #
-                    res = compile_v1(txt)
+                    res = compile_v1(self.filename)
                     code = res[0]
-                    self.compilation_console = ""
-                    t = "Restart: " + self.filename
-                    self.compilation_console += f"=={"=" * max(len(t), 100)}==\n"
-                    self.compilation_console += f"=={" " * int(50 - len(t) / 2)}{t}{" " * math.ceil(50 - len(t) / 2)}==\n"
-                    self.compilation_console += f"=={"=" * max(len(t), 100)}==\n\n"
-                    self.compilation_console += res[1]
+                    self.compilation_console = res[1]
                     if res[2]:
                         self.compilation_error = 1
                     else:

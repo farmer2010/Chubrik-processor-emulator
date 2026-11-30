@@ -4,6 +4,8 @@ import time
 import pygame
 import crossfiledialog
 from constant import *
+from compiler import *
+from compiler_v1 import *
 pygame.mixer.pre_init()
 pygame.init()
 
@@ -49,7 +51,7 @@ left_buttons_img.blit(get_text_box_image(24, 24, color=(160, 160, 160)), (10, 50
 
 radiobutton_img = get_button_image(18, 18, 0, color=(180, 180, 180))
 
-console_background = get_text_box_image(W - 20, H - 30, color=(180, 180, 180))
+console_background = get_text_box_image(W - 20, H - 60, color=(180, 180, 180))
 
 bank_img = pygame.Surface((90 + 10, 896 + 10))
 bank_img.fill((255, 0, 0))
@@ -69,6 +71,10 @@ small_left_button_img = get_button_image(28, 25, 0, color=(180, 180, 180))
 render_text("<", (14, 13), small_left_button_img, centerx="center", centery="center", font=font16)
 small_right_button_img = get_button_image(25, 25, 0, color=(180, 180, 180))
 render_text(">", (13, 13), small_right_button_img, centerx="center", centery="center", font=font16)
+
+export_button_img = pygame.Surface((W, 30))
+export_button_img.blit(get_button_image(300, 30, 0, color=(180, 180, 180), text="export program to bin", font=font16), (0, 0))
+export_button_img.blit(get_button_image(W - 300, 30, 0, color=(180, 180, 180)), (300, 0))
 
 
 open_button_pos = 150
@@ -169,7 +175,7 @@ while keep_going:
                 emu.toggle_keys = not emu.toggle_keys
             if mods & pygame.KMOD_CTRL:
                 if event.key == pygame.K_o:
-                    name = crossfiledialog.open_file(filter=["*.asm", "*.txt"])
+                    name = crossfiledialog.open_file(filter=["*.asm", "*.txt", "*.bin"])
                     if name != None:
                         if change_console:
                             change_console = 0
@@ -192,7 +198,7 @@ while keep_going:
             if event.button == 1:
                 if mousepos[1] < 30:
                     if mousepos[0] < open_button_pos:
-                        name = crossfiledialog.open_file(filter=["*.asm", "*.txt"])
+                        name = crossfiledialog.open_file(filter=["*.asm", "*.txt", "*.bin"])
                         if name != None:
                             if change_console:
                                 change_console = 0
@@ -240,8 +246,27 @@ while keep_going:
                         keep_going = 0
                     elif mousepos[0] > W - 60:#□
                         pass
-                    elif mousepos[0] > W - 90:
+                    elif mousepos[0] > W - 90:#-
                         pygame.display.iconify()
+                elif mousepos[1] < 60 and menu == "console" and mousepos[0] < 300 and emu.filename != "":
+                    if emu_version == 0:
+                        res = compile_v1(emu.filename)
+                        emu.compilation_console = res[1]
+                        if not res[2]:
+                            filename = crossfiledialog.save_file(filter=["*.bin"])
+                            if filename != None:
+                                file = open(filename + ".bin", "wb")
+                                file.write(bytes(res[0]))
+                                file.close()
+                    else:
+                        res = compile(emu.filename)
+                        emu.compilation_console = res[1]
+                        if not res[2]:
+                            filename = crossfiledialog.save_file(filter=["*.bin"])
+                            if filename != None:
+                                file = open(filename + ".bin", "wb")
+                                file.write(bytes(res[0]))
+                                file.close()
                 #
                 if menu == "main":
                     if draw_panel:
@@ -293,11 +318,11 @@ while keep_going:
                             if page < 15:
                                 page += 1
     if pygame.mouse.get_pressed()[0] and menu == "console":
-        if mousepos[1] > 30 and mousepos[0] > W - 20:
+        if mousepos[1] > 60 and mousepos[0] > W - 20:
             lenlines = len(emu.compilation_console.split("\n"))
-            if lenlines > (H - 40) // 20:
-                h = min(1, (H - 40) // 20 / lenlines) * (H - 30)
-                m_y = (mousepos[1] - 30 - h / 2) / (H - 30 - h)
+            if lenlines > (H - 70) // 20:
+                h = min(1, (H - 70) // 20 / lenlines) * (H - 60)
+                m_y = (mousepos[1] - 60 - h / 2) / (H - 60 - h)
                 console_scroll = max(0, int(lenlines * m_y))
     #
     #ОБНОВЛЕНИЕ
@@ -379,20 +404,22 @@ while keep_going:
             #
             screen.blit(radiobutton_img, (13, 507 + emu_version * 30))
     elif menu == "console":
-        screen.blit(console_background, (0, 30))
+        screen.blit(console_background, (0, 60))
         lines = emu.compilation_console.split("\n")
         if len(lines) <= (H - 40) // 20:
             console_scroll = 0
         if console_scroll > len(lines) - 1:
             console_scroll = len(lines) - 1
-        pygame.draw.rect(screen, (100, 100, 100), (W - 20, 30, 20, H - 30))
-        h = min(1, (H - 40) // 20 / len(lines)) * (H - 30)
-        pygame.draw.rect(screen, (160, 160, 160), (W - 20, 30 + console_scroll / len(lines) * (H - 30 - h), 20, h))
+        pygame.draw.rect(screen, (100, 100, 100), (W - 20, 60, 20, H - 60))
+        h = min(1, (H - 70) // 20 / len(lines)) * (H - 60)
+        pygame.draw.rect(screen, (160, 160, 160), (W - 20, 60 + console_scroll / len(lines) * (H - 60 - h), 20, h))
         lpos = 0
-        for i in range(console_scroll, console_scroll + (H - 40) // 20):
+        for i in range(console_scroll, console_scroll + (H - 70) // 20):
             if i < len(lines):
-                render_text(lines[i], (10, 40 + 20 * lpos), screen, font=font16, antialias=0)
+                render_text(lines[i], (10, 70 + 20 * lpos), screen, font=font16, antialias=0)
             lpos += 1
+        #
+        screen.blit(export_button_img, (0, 30))
     elif menu == "memory":
         for j in range(16):
             bank = page * 16 + j
