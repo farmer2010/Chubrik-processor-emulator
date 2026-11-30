@@ -2,6 +2,7 @@ import os
 import crossfiledialog
 from random import randint as rand
 from compiler import *
+from compiler_v1 import *
 from utils import *
 from constant import *
 import pygame
@@ -182,11 +183,21 @@ class Emulator():
                     txt = file.read()
                     file.close()
                     #
-                    code = txt.split(", ")
-                    for ind in range(len(code)):
-                        self.memory[ind] = int(code[ind], 0)
-                        if ind >= 0x3E and ind <= 0x5F:
-                            self.update_ports(ind, int(code[ind], 0))
+                    res = compile_v1(txt)
+                    code = res[0]
+                    self.compilation_console = ""
+                    t = "Restart: " + self.filename
+                    self.compilation_console += f"=={"=" * max(len(t), 100)}==\n"
+                    self.compilation_console += f"=={" " * int(50 - len(t) / 2)}{t}{" " * math.ceil(50 - len(t) / 2)}==\n"
+                    self.compilation_console += f"=={"=" * max(len(t), 100)}==\n\n"
+                    self.compilation_console += res[1]
+                    if res[2]:
+                        self.compilation_error = 1
+                    else:
+                        for i in range(len(code)):
+                            self.memory[i] = code[i]
+                            if i >= 0x3E and i <= 0x5F:
+                                self.update_ports(i, code[i])
 
     def change_console_scale(self, w, h):
         if w != 0 and h != 0:
