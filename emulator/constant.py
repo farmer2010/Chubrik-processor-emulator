@@ -1,7 +1,7 @@
 import pygame
 pygame.init()
 
-emuname = "Emulator v1.3"
+emuname = "Emulator v1.3.1"
 
 W = pygame.display.Info().current_w
 H = pygame.display.Info().current_h

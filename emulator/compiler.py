@@ -886,10 +886,11 @@ def compile(filename):
     #
     change_data = {}
     index = 0
+    lindex = 0
     bank = 0
     for line in commands:
         if len(line) >= 2 and (line[1] == ":" or line[1] == "db"):
-            change_data[line[0].text] = str(index)
+            change_data[line[0].text] = str(index if index < 256 else (index - 128) % 128 + 128)
         #
         if line[0] == ".bank":
             if len(line) == 1:
@@ -899,6 +900,7 @@ def compile(filename):
                 bank = int(line[1].text, base=0)
                 index = 128
         #
+        lindex = index
         for j in range(len(line)):
             token = line[j]
             if token == "$":
@@ -911,13 +913,10 @@ def compile(filename):
                     for h in range(len(param)):
                         tk = param[h]
                         if tk == "$":
-                            param[h] = Token(str(index), line_ind=tk.line_ind, symb_ind=tk.symb_ind, filename=token.filename)
+                            param[h] = Token(str(index % 256), line_ind=tk.line_ind, symb_ind=tk.symb_ind, filename=token.filename)
                         elif tk == "@":
                             param[h] = Token(str(bank), line_ind=tk.line_ind, symb_ind=tk.symb_ind, filename=token.filename)
                     index += 1
-                    if index > 255:
-                        index = (index - 128) % 128 + 128
-                        bank += 1
         #
         if line[0] in all_commands:
             index += 1
@@ -925,9 +924,10 @@ def compile(filename):
                 if token.type == "unknown" or token.type == "number" or token == "$" or token == "@":
                     index += 1
                     break
-            if index > 255:
-                index = (index - 128) % 128 + 128
-                bank += 1
+        #
+        if lindex > 255:
+            index = (index - 128) % 128 + 128
+            bank += 1
     #
     #ОБРАБОТКА EQU
     #
