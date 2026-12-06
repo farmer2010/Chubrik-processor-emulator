@@ -371,11 +371,7 @@ while keep_going:
             render_text(f"        {emu.reg[1]}", (5, 100), screen, font=font14)
             render_text(f"              {emu.reg[2]}", (5, 100), screen, font=font14)
             render_text(f"                    {emu.reg[3]}", (5, 100), screen, font=font14)
-            render_text("Z:    S:    C:    O:", (5, 120), screen, font=font14)
-            render_text(f"  {int(emu.flags[0])}", (5, 120), screen, font=font14)
-            render_text(f"        {int(emu.flags[1])}", (5, 120), screen, font=font14)
-            render_text(f"              {int(emu.flags[2])}", (5, 120), screen, font=font14)
-            render_text(f"                    {int(emu.flags[3])}", (5, 120), screen, font=font14)
+            render_text(f"Z:{int(emu.flags[0])}   S:{int(emu.flags[1])}   C:{int(emu.flags[2])}   O:{int(emu.flags[3])}", (5, 120), screen, font=font14)
             render_text(f"bank:      {emu.bank}", (5, 140), screen, font=font14)
             render_text(f"display:   {display_connect_name[emu.enable_display]}", (5, 160), screen, font=font14)
             render_text(f"indicator: {indicator_connect_name[emu.enable_indicator]}", (5, 180), screen, font=font14)
@@ -413,6 +409,8 @@ while keep_going:
         #
         screen.blit(export_button_img, (0, 30))
     elif menu == "memory":
+        render_text(f"fps: {fps}", (5, 40), screen, font=font14)
+        render_text(f"tps: {round(tps, 1)}", (5, 60), screen, font=font14)
         for j in range(16):
             bank = page * 16 + j
             for i in range(64):
@@ -432,6 +430,8 @@ while keep_going:
         screen.blit(left_button_img_enabled if page > 0 else left_button_img_disabled, (W / 2 - 90, H - 90))
         render_text(f"page {page}", (W / 2 - 40, H - 120), screen, font=font16)
     elif menu == "counter":
+        render_text(f"fps: {fps}", (5, 40), screen, font=font14)
+        render_text(f"tps: {round(tps, 1)}", (5, 60), screen, font=font14)
         gp = lambda x, y: (W / 2 - 800 + (x * 200 + 30) + 10, H / 2 - 400 + 16 * y)
         gpp = lambda x, y: (W / 2 - 800 + (x * 200 + 40) + 10, H / 2 - 400 + 16 * y)
         for i in range(32):
