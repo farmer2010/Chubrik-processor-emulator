@@ -147,11 +147,9 @@ while keep_going:
                         if mouse_connect == 2 or mouse_connect == 3:
                             change_console = 1
             if event.key == pygame.K_F2:
-                if change_console:
-                    change_console = 0
-                    w = int(texts[1]) if len(texts[1]) > 0 else 0
-                    h = int(texts[2]) if len(texts[2]) > 0 else 0
-                    emu.change_console_scale(w, h)
+                w = int(texts[1]) if len(texts[1]) > 0 else 0
+                h = int(texts[2]) if len(texts[2]) > 0 else 0
+                emu.change_console_scale(w, h)
                 emu.load()
             if event.key == pygame.K_F5:
                 if menu != "console":
@@ -177,11 +175,9 @@ while keep_going:
                 if event.key == pygame.K_o:
                     name = crossfiledialog.open_file(filter=["*.asm", "*.txt", "*.bin"])
                     if name != None:
-                        if change_console:
-                            change_console = 0
-                            w = int(texts[1]) if len(texts[1]) > 0 else 0
-                            h = int(texts[2]) if len(texts[2]) > 0 else 0
-                            emu.change_console_scale(w, h)
+                        w = int(texts[1]) if len(texts[1]) > 0 else 0
+                        h = int(texts[2]) if len(texts[2]) > 0 else 0
+                        emu.change_console_scale(w, h)
                         emu.filename = name
                         emu.load()
                 if event.key == pygame.K_LEFT:
@@ -200,19 +196,15 @@ while keep_going:
                     if mousepos[0] < open_button_pos:
                         name = crossfiledialog.open_file(filter=["*.asm", "*.txt", "*.bin"])
                         if name != None:
-                            if change_console:
-                                change_console = 0
-                                w = int(texts[1]) if len(texts[1]) > 0 else 0
-                                h = int(texts[2]) if len(texts[2]) > 0 else 0
-                                emu.change_console_scale(w, h)
-                            emu.filename = name
-                            emu.load()
-                    elif mousepos[0] < restart_button_pos:
-                        if change_console:
-                            change_console = 0
                             w = int(texts[1]) if len(texts[1]) > 0 else 0
                             h = int(texts[2]) if len(texts[2]) > 0 else 0
                             emu.change_console_scale(w, h)
+                            emu.filename = name
+                            emu.load()
+                    elif mousepos[0] < restart_button_pos:
+                        w = int(texts[1]) if len(texts[1]) > 0 else 0
+                        h = int(texts[2]) if len(texts[2]) > 0 else 0
+                        emu.change_console_scale(w, h)
                         emu.load()
                     elif mousepos[0] < pause_button_pos:
                         emu.pause = not emu.pause
