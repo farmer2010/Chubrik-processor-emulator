@@ -365,7 +365,7 @@ while keep_going:
         if draw_panel:
             render_text("index:   , command:", (5, 80), screen, font=font14)
             render_text(f"      {emu.index}", (5, 80), screen, font=font14)
-            render_text(f"                   {hex(emu.read(emu.index))}", (5, 80), screen, font=font14)
+            render_text(f"                   0x{emu.read(emu.index):02X}", (5, 80), screen, font=font14)
             render_text("A:    B:    C:    D:", (5, 100), screen, font=font14)
             render_text(f"  {emu.reg[0]}", (5, 100), screen, font=font14)
             render_text(f"        {emu.reg[1]}", (5, 100), screen, font=font14)
