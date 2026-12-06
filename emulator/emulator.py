@@ -343,12 +343,36 @@ class Emulator():
             return(self.memory[ind + (self.bank - 1) * 128])
 
     def update_ports(self, ind, value):
-        if ((ind == 0x3A and self.version == 1) or (ind == 0x40 and self.version == 0)) and self.enable_indicator:
-            self.indicator_b1 = value
-        elif ind == 0x3B and self.enable_indicator and self.version == 1:
-            self.indicator_b2 = value
-        elif (ind == 0x3E and self.version == 1) or (ind == 0x3F and self.version == 0):
-            if self.version == 1:
+        if self.version == 0:
+            if ind == 0x40:
+                if self.enable_indicator:
+                    self.indicator_b1 = value
+                elif self.enable_console:
+                    if value >= 32 and value != 0x98 and value != 0x80:
+                        for i in range(self.console_h):
+                            if i > 0:
+                                self.console[i - 1][-1] = self.console[i][0]
+                            self.console[i] = self.console[i][1:] + [self.font[0]]
+                        self.console[-1][-1] = self.font[value]
+            elif ind == 0x3F:
+                self.enable_display = 0
+                self.enable_indicator = 0
+                self.enable_console = 0
+                if value == 0x80:
+                    self.enable_display = 1
+                elif value == 0x40:
+                    self.enable_console = 1
+                elif value == 0x10:
+                    self.enable_indicator = 1
+            if self.enable_display and 0x40 <= ind <= 0x5F:
+                self.write_display(value, ind)
+        elif self.version == 1:
+            if self.enable_indicator:
+                if ind == 0x3A:
+                    self.indicator_b1 = value
+                elif ind == 0x3B:
+                    self.indicator_b2 = value
+            if ind == 0x3E:
                 if value & 16 > 0:#подключение дисплея
                     if value & 32 > 0:
                         self.enable_display = 2
@@ -366,72 +390,55 @@ class Emulator():
                     self.enable_indicator = 0
                 #
                 self.enable_console = value % 2#подключение консоли
-            elif self.version == 0:
-                self.enable_display = 0
-                self.enable_indicator = 0
-                self.enable_console = 0
-                if value == 0x80:
-                    self.enable_display = 1
-                elif value == 0x40:
-                    self.enable_console = 1
-                elif value == 0x10:
-                    self.enable_indicator = 1
-        elif ind == 0x3C and self.enable_console and self.version == 1:
-            self.bell = not self.bell
-            if value >= 32 and value != 0x98:
-                self.console[-1][self.console_index] = self.font[value]
-                #
-                if value != 127:
-                    self.console_index += 1
+            elif self.enable_console and ind == 0x3C:
+                self.bell = not self.bell
+                if value >= 32 and value != 0x98:
+                    self.console[-1][self.console_index] = self.font[value]
                     #
-                    if self.console_index == self.console_w:
-                        self.console_index = 0
-                        self.console = self.console[1:]
-                        self.console.append([self.font[0] for i in range(self.console_w)])
-            elif value == 0x07:
-                if self.bell == 1:
-                    sound.play()
-            elif value == 0x08:
-                if self.console_index > 0:
-                    self.console_index -= 1
-                    self.console[-1][self.console_index] = self.font[0]
-            elif value == 0x09:
-                self.console_index = min(self.console_w - 1, (self.console_index + 4) // 4 * 4)
-            elif value == 0x0A:
-                self.console_index = 0
-                self.console = self.console[1:]
-                self.console.append([self.font[0] for i in range(self.console_w)])
-            elif value == 0x0D:
-                self.console_index = 0
-            elif value == 0x0C:
-                self.console_index = 0
-                self.console = [[self.font[0] for x in range(self.console_w)] for y in range(self.console_h)]  # консоль
-            elif value == 0x11:
-                self.console_index = max(0, self.console_index - 1)
-            elif value == 0x13:
-                self.console_index = min(self.console_w - 1, self.console_index + 1)
-        elif ind == 0x3D and self.version == 1:
-            self.console_buffer.append(value)
-            if len(self.console_buffer) == 6:
-                if self.enable_console:
-                    self.console[-1][self.console_index] = generate_symbol(self.console_buffer, scale=self.console_scale)
-                    self.console_index += 1
+                    if value != 127:
+                        self.console_index += 1
+                        #
+                        if self.console_index == self.console_w:
+                            self.console_index = 0
+                            self.console = self.console[1:]
+                            self.console.append([self.font[0] for i in range(self.console_w)])
+                elif value == 0x07:
+                    if self.bell == 1:
+                        sound.play()
+                elif value == 0x08:
+                    if self.console_index > 0:
+                        self.console_index -= 1
+                        self.console[-1][self.console_index] = self.font[0]
+                elif value == 0x09:
+                    self.console_index = min(self.console_w - 1, (self.console_index + 4) // 4 * 4)
+                elif value == 0x0A:
+                    self.console_index = 0
+                    self.console = self.console[1:]
+                    self.console.append([self.font[0] for i in range(self.console_w)])
+                elif value == 0x0D:
+                    self.console_index = 0
+                elif value == 0x0C:
+                    self.console_index = 0
+                    self.console = [[self.font[0] for x in range(self.console_w)] for y in range(self.console_h)]#консоль
+                elif value == 0x11:
+                    self.console_index = max(0, self.console_index - 1)
+                elif value == 0x13:
+                    self.console_index = min(self.console_w - 1, self.console_index + 1)
+            elif ind == 0x3D:
+                self.console_buffer.append(value)
+                if len(self.console_buffer) == 6:
+                    if self.enable_console:
+                        self.console[-1][self.console_index] = generate_symbol(self.console_buffer, scale=self.console_scale)
+                        self.console_index += 1
+                        #
+                        if self.console_index == self.console_w:
+                            self.console_index = 0
+                            self.console = self.console[1:]
+                            self.console.append([self.font[0] for i in range(self.console_w)])
                     #
-                    if self.console_index == self.console_w:
-                        self.console_index = 0
-                        self.console = self.console[1:]
-                        self.console.append([self.font[0] for i in range(self.console_w)])
-                #
-                self.console_buffer = []
-        elif ind == 0x40 and self.enable_console and self.version == 0:
-            if value >= 32 and value != 0x98 and value != 0x80:
-                for i in range(self.console_h):
-                    if i > 0:
-                        self.console[i - 1][-1] = self.console[i][0]
-                    self.console[i] = self.console[i][1:] + [self.font[0]]
-                self.console[-1][-1] = self.font[value]
-        elif 0x40 <= ind <= 0x7F and self.enable_display:
-            self.write_display(value, ind)
+                    self.console_buffer = []
+            elif 0x40 <= ind <= 0x7F and self.enable_display:
+                self.write_display(value, ind)
 
     def write_display(self, byte, ind):
         c = 0#red
