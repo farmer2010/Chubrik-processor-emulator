@@ -107,14 +107,6 @@ class Emulator():
         self.compilation_error = 0
         self.file_not_found = 0
         self.invalid_console_scale = 0
-        #
-        global s, c
-        if self.version == 1:
-            s = 1
-            c = 2
-        elif self.version == 0:
-            c = 1
-            s = 2
 
     #
     #ЗАГРУЗКА/ОЧИСТКА
@@ -263,7 +255,6 @@ class Emulator():
         file.close()
 
     def load_state(self, filename):
-        global s, c
         self.clear()
         pygame.display.set_caption(filename.split("\\")[-1] + " - " + emuname)
         #
@@ -291,12 +282,6 @@ class Emulator():
         file.close()
         #
         self.version = data[VERSION_IND]
-        if self.version == 1:
-            s = 1
-            c = 2
-        elif self.version == 0:
-            c = 1
-            s = 2
         self.change_console_scale(data[CW_IND], data[CH_IND])
         self.speed = (data[SPD_IND] << 16) | (data[SPD_IND + 1] << 8) | data[SPD_IND + 2]
         self.enable_display = (data[CONNECT_IND] & 0b00110000) >> 4
@@ -657,7 +642,8 @@ class Emulator():
                 if self.version == 0:
                     X = hor % 4
                     Y = hor // 4
-                    F = hor % 4
+                    fs = [0, 2, 1, 3]
+                    F = fs[hor % 4]
                     #
                     r1 = A if hor % 8 < 4 else X
                     r2 = X if hor % 8 < 4 else A
