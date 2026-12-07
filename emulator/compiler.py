@@ -900,15 +900,17 @@ def compile(filename):
                 bank = int(line[1].text, base=0)
                 index = 128
         #
-        lindex = index
+        if line[0] in all_commands or (len(line) > 2 and line[1] == "db"):
+            lindex = index
         for j in range(len(line)):
             token = line[j]
             if token == "$":
-                line[j] = Token(str(index), line_ind=token.line_ind, symb_ind=token.symb_ind, filename=token.filename)
+                line[j] = Token(str(index % 256), line_ind=token.line_ind, symb_ind=token.symb_ind, filename=token.filename)
             elif token == "@":
                 line[j] = Token(str(bank), line_ind=token.line_ind, symb_ind=token.symb_ind, filename=token.filename)
             elif type(token) == type([]):
                 for k in range(len(token)):
+                    lindex = index
                     param = token[k]
                     for h in range(len(param)):
                         tk = param[h]
@@ -917,6 +919,7 @@ def compile(filename):
                         elif tk == "@":
                             param[h] = Token(str(bank), line_ind=tk.line_ind, symb_ind=tk.symb_ind, filename=token.filename)
                     index += 1
+                    print(lindex, index)
         #
         if line[0] in all_commands:
             index += 1
