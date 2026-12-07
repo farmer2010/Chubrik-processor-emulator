@@ -919,7 +919,6 @@ def compile(filename):
                         elif tk == "@":
                             param[h] = Token(str(bank), line_ind=tk.line_ind, symb_ind=tk.symb_ind, filename=token.filename)
                     index += 1
-                    print(lindex, index)
         #
         if line[0] in all_commands:
             index += 1
