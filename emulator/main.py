@@ -258,9 +258,15 @@ while keep_going:
                                 file.close()
                         else:
                             txt = ""
-                            for i in range(len(res[0])):
-                                txt += hex(res[0][i])
-                                if i != len(res[0]) - 1:
+                            out = res[0]
+                            for i in range(32767, -1, -1):
+                                if out[i] != 0:
+                                    break
+                                else:
+                                    out = out[:-1]
+                            for i in range(len(out)):
+                                txt += hex(out[i])
+                                if i != len(out) - 1:
                                     txt += ", "
                             pyperclip.copy(txt)
                 #
