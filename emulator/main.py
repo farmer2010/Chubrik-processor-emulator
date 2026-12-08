@@ -6,6 +6,7 @@ import crossfiledialog
 from constant import *
 from compiler import *
 from compiler_v1 import *
+import pyperclip
 pygame.mixer.pre_init()
 pygame.init()
 
@@ -74,7 +75,8 @@ render_text(">", (13, 13), small_right_button_img, centerx="center", centery="ce
 
 export_button_img = pygame.Surface((W, 30))
 export_button_img.blit(get_button_image(300, 30, 0, color=(180, 180, 180), text="export program to bin", font=font16), (0, 0))
-export_button_img.blit(get_button_image(W - 300, 30, 0, color=(180, 180, 180)), (300, 0))
+export_button_img.blit(get_button_image(300, 30, 0, color=(180, 180, 180), text="copy hex", font=font16), (300, 0))
+export_button_img.blit(get_button_image(W - 600, 30, 0, color=(180, 180, 180)), (600, 0))
 
 
 open_button_pos = 150
@@ -240,25 +242,27 @@ while keep_going:
                         pass
                     elif mousepos[0] > W - 90:#-
                         pygame.display.iconify()
-                elif mousepos[1] < 60 and menu == "console" and mousepos[0] < 300 and emu.filename != "":
+                elif mousepos[1] < 60 and menu == "console" and mousepos[0] < 600 and emu.filename != "":
                     if emu_version == 0:
-                        res = compile_v1(emu.filename)
-                        emu.compilation_console = res[1]
-                        if not res[2]:
-                            filename = crossfiledialog.save_file(filter=["*.bin"])
-                            if filename != None:
-                                file = open(filename + ".bin", "wb")
-                                file.write(bytes(res[0]))
-                                file.close()
+                        comper = compile_v1
                     else:
-                        res = compile(emu.filename)
-                        emu.compilation_console = res[1]
-                        if not res[2]:
+                        comper = compile
+                    res = comper(emu.filename)
+                    emu.compilation_console = res[1]
+                    if not res[2]:
+                        if mousepos[0] < 300:
                             filename = crossfiledialog.save_file(filter=["*.bin"])
                             if filename != None:
                                 file = open(filename + ".bin", "wb")
                                 file.write(bytes(res[0]))
                                 file.close()
+                        else:
+                            txt = ""
+                            for i in range(len(res[0])):
+                                txt += hex(res[0][i])
+                                if i != len(res[0]) - 1:
+                                    txt += ", "
+                            pyperclip.copy(txt)
                 #
                 if menu == "main":
                     if draw_panel:
