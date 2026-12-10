@@ -1,55 +1,59 @@
-NOT_A equ 0x80
-TRUE equ 0xff
-FALSE equ 0x00
-ldi c, 4
+NOT_A equ 0x80 ;код команды not a
+TRUE equ 0xff ;TRUE — все биты установлены
+FALSE equ 0x00 ;FALSE — все биты сброшены
+ldi c, 4 ;переходим к выводу названия игры в терминал
 ldi d, start
-set_bank:
+set_bank: ;переключение банка памяти
   st c, bank
   jmp d
-add_score:
-  ld a, score
+add_score: ;начисление очков
+  ld a, score ;читаем текущее количество очков
   inc a
   st a, score
-  ldi b, 118
+  ldi b, 118 ;если набрано 118 очков, значит, все блоки уничтожены
   sub b, a
-  jnz d
+  jnz d ;если условие не выполнено, продолжаем выполнение
+  ;регистр B содержит 0
   st b, bank
-  jmp win
-coord_to_pos:
-  ldi c, 7
+  jmp win ;переходим к экрану победы
+coord_to_pos: ;преобразование координат в адрес и позицию на дисплее
+  ldi c, 7 ;выделяем номер позиции внутри байта
   and c, a
-  shr a
+  shr a ;вычисляем адрес строки
   shr a
   shr a
   shl b
   add b, a
-  ldi a, 0b10000000
+  ldi a, 0b10000000 ;формируем маску позиции
   shr_loop:
     shr a
     dec c
     jns shr_loop
   rcl a
-  jmp d
-game_over_jmp:
-  ldi c, 5
-  ldi d, game_over
-  jmp set_bank
-void db 0, 0, 0, 0, 0, 0
-collision db 0
-bat_x db 6
-end_timer_x db 2
-end_timer_y db 2
-timer_x db 1
-timer_y db 1
-speed_x db 1
-speed_y db 0 - 1
+  jmp d ;переходим к следующему этапу
+key_read_jmp: ;переход к обработке движения ракетки
+  clr c
+  st c, bank
+  jmp key_read
+void db 0, 0, 0, 0, 0, 0, 0
+bat_x db 6 ;центральная позиция ракетки
+
+;параметры мяча
+collision db 0 ;показывает, произошло ли столкновение по одной из осей
+end_timer_x db 2 ;предельное значение таймера по оси X
+end_timer_y db 2 ;предельное значение таймера по оси Y
+timer_x db 1 ;таймер движения по оси X
+timer_y db 1 ;таймер движения по оси Y
+speed_x db 1 ;направление движения по оси X: 1 или −1
+speed_y db 0 - 1 ;направление движения по оси Y: 1 или −1
 x db 0x06
 y db 0x0e
-score db 0, 0
-terminal db 0, 0
-in_out db 0b00110101
-bank db 0
-display_r db
+
+score db 0, 0 ;счёт игрока
+terminal db 0, 0 ;терминал
+in_out db 0b00110101 ;ввод-вывод: цветной дисплей, цифровой индикатор и терминал
+bank db 0 ;банк
+display_r db ;заставка
 0b00000000, 0b00000000,
 0b00000000, 0b01110000,
 0b00000000, 0b11111100,
@@ -83,34 +87,41 @@ display_b db
 0b00111100, 0b00000000,
 0b01111000, 0b00000000,
 0b00110000, 0b00000000
-key_read:
-  ldi d, check_game_over_jmp
-  ld c, bat_x
-  ld a, in_out
-  ldi b, 0x11
+;BANK KEY — обработка движения ракетки
+;BANK DRAW BALL — отрисовка мяча
+;BANK WIN — экран победы
+
+;BANK KEY
+key_read: ;обработка движения ракетки
+  ;регистр C содержит 0
+  st c, collision ;сбрасываем признак предыдущего столкновения
+  ldi d, check_game_over_jmp ;заранее загружаем адрес перехода, чтобы сократить размер программы
+  ld c, bat_x ;заранее загружаем координату ракетки
+  ld a, in_out ;читаем состояние клавиатуры
+  ldi b, 0x11 ;код клавиши влево
   sub a, b
   jz bat_left
-  dec a
+  dec a ;код клавиши вправо (на 2 больше кода клавиши влево)
   dec a
   jnz d
-bat_right:
-  ldi b, 0x5f
+bat_right: ;перемещение ракетки вправо
+  ldi b, 0x5f ;правый байт изображения ракетки
   ld a, b
-  shr a
+  shr a ;если есть перенос, ракетка находится у правого края и сдвиг невозможен
   jc d
-  dec b
+  dec b ;левый байт изображения ракетки
   ld a, b
   shr a
-  st a, b
+  st a, b ;обновляем изображение на дисплее
   st a, 0x7e
-  inc b
+  inc b ;правый байт изображения ракетки
   ld a, b
-  rcr a
+  rcr a ;сдвигаем, учитывая перенос
   st a, b
   st a, 0x7f
-  inc c
+  inc c ;обновляем координату ракетки после сдвига вправо
   jmp d
-bat_left:
+bat_left: ;аналогичная обработка перемещения ракетки влево
   ldi b, 0x5e
   ld a, b
   shl a
@@ -127,12 +138,28 @@ bat_left:
   st a, 0x7e
   dec c
 check_game_over_jmp:
-  st c, bat_x
-  ldi c, 2
+  st c, bat_x ;сохраняем обновлённую координату ракетки
+  ldi c, 2 ;переходим к проверке окончания игры
   ldi d, check_game_over
   jmp set_bank
-win:
-  ldi a, 0b00010000
+
+;BANK DRAW BALL
+draw_ball: ;отрисовка мяча
+  ldi c, display_b
+  add c, b
+  ld d, c
+  or d, a
+  st d, c
+  ldi c, display_r
+  add c, b
+  ld d, c
+  or d, a
+  st d, c
+  jmp key_read ;переходим к обработке движения ракетки
+
+;BANK WIN
+win: ;победа
+  ldi a, 0b00010000 ;включаем монохромный дисплей
   st a, in_out
   ldi b, win_loop
   ldi c, win_image
@@ -144,9 +171,8 @@ win_loop:
   inc c
   jnz b
 hlt
-void2 db 0, 0, 0, 0, 0, 0, 0, 0, 0,
-0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-win_image db
+void2 db 0, 0, 0, 0, 0
+win_image db ;изображение победы
 0b00000000, 0b00000000,
 0b10001000, 0b00000000,
 0b10001001, 0b10010010,
@@ -163,64 +189,68 @@ win_image db
 0b01010011, 0b10100101,
 0b00000000, 0b00000000,
 0b00000000, 0b00000000
-check_game_over:
-  ld b, y
-  ldi d, 15
+;Банк 2: BANK X AND Y — обработка столкновений мяча с боковыми границами
+check_game_over: ;проверка условия окончания игры
+  ld b, y ;читаем координату Y мяча
+  ldi d, 15 ;если Y = 15 (нижний ряд), значит, мяч не был отбит и игрок проиграл
   cmp d, b
   jz game_over_jmp
-test_x:
-  ld a, x
-  ld c, speed_x
-  add a, c
-  js collision_x
-  cmp d, a
+test_x: ;проверка столкновения с левой или правой границей
+  ld a, x ;читаем координату X мяча
+  ld c, speed_x ;читаем направление движения по оси X
+  add a, c ;смещаем координату по направлению движения
+  js collision_x ;если координата стала отрицательной, мяч столкнулся с левой границей
+  ;регистр D содержит значение 15
+  cmp d, a ;если координата превысила 15, мяч столкнулся с правой границей
   jc collision_x
-  ldi d, check_blue_x
+  ;регистр B уже содержит координату Y
+  ldi d, check_blue_x ;преобразуем координаты в адрес и маску позиции
   jmp coord_to_pos
-check_blue_x:
+check_blue_x: ;проверка столкновения с синим блоком
   ldi c, display_b
   add c, b
-  ld d, c
+  ld d, c ;если мяч столкнулся с блоком, переходим к его удалению
   and d, a
   jnz collision_block_x
-check_red_x:
+check_red_x: ;проверка столкновения с красным блоком
   ldi c, display_r
   add c, b
-  ld d, c
+  ld d, c ;если мяч столкнулся с блоком, меняем его цвет
   and d, a
   jz test_y
-  ld d, c
+  ld d, c ;удаляем красный блок
   xor d, a
   st d, c
   ldi c, display_b
   add c, b
-  collision_block_x:
-    ld d, c
-    xor d, a
-    st d, c
-    ldi d, collision_x
-    jmp add_score
-  collision_x:
-    ld c, speed_x
-    neg c
-    st c, speed_x
-    ldi c, TRUE
-    st c, collision
-test_y:
-  ld b, y
-  ld c, speed_y
+collision_block_x: ;если столкновение произошло с синим блоком, удаляем его
+  ;если столкновение произошло с красным блоком, вместо него появляется синий
+  ld d, c
+  xor d, a
+  st d, c
+  ldi d, collision_x ;начисляем очки
+  jmp add_score
+collision_x:
+  ld d, speed_x ;меняем направление движения по оси Y
+  neg d
+  st d, speed_x
+  ldi d, TRUE ;устанавливаем столкновение
+  st d, collision
+test_y: ;проверка столкновения с верхней или нижней границей
+  ld b, y ;читаем координату Y мяча
+  ld c, speed_y ;смещаем координату по направлению движения
   add b, c
-  js collision_y
-  ld a, x
+  js collision_y_jmp ;если координата стала отрицательной, мяч столкнулся с верхней границей
+  ld a, x ;преобразуем координату в адрес и маску позиции
   ldi d, check_blue_y
   jmp coord_to_pos
-check_blue_y:
+check_blue_y: ;проверка столкновения с синим блоком
   ldi c, display_b
   add c, b
   ld d, c
   and d, a
   jnz collision_block_y
-check_red_y:
+check_red_y: ;проверка столкновения с красным блоком
   ldi c, display_r
   add c, b
   ld d, c
@@ -231,90 +261,110 @@ check_red_y:
   st d, c
   ldi c, display_b
   add c, b
-  collision_block_y:
-    ldi d, 31
-    sub d, b
-    shr d
-    jz collision_y
-    ld d, c
-    xor d, a
-    st d, c
-    ldi d, collision_y
-    jmp add_score
-  collision_y:
-    ld c, speed_y
-    neg c
-    st c, speed_y
-    ldi c, TRUE
-    st c, collision
-    ldi c, 3
-    ldi d, check_collision_bat
-    jmp set_bank
-test_xy_jmp:
+collision_block_y:
+  ldi d, 31 ;если мяч находится в нижнем ряду, значит, он коснулся ракетки
+  ;в этом случае не нужно удалять часть ракетки и начислять очки
+  sub d, b
+  shr d
+  jz collision_y_jmp
+  ld d, c
+  xor d, a
+  st d, c
+  ldi d, collision_y_jmp
+  jmp add_score
+collision_y_jmp: ;продолжение обработки столкновения в банке 3
+  ldi c, 3
+  ldi d, collision_y
+  jmp set_bank
+test_xy_jmp: ;если столкновения не было, переходим к проверке диагонального перемещения мяча
   ldi c, 3
   ldi d, test_xy
   jmp set_bank
-void3 db 0, 0, 0, 0
+game_over_jmp: ;переход к экрану поражения
+  ldi c, 5
+  ldi d, game_over
+  jmp set_bank
+void3 db 0, 0, 0, 0, 0, 0, 0
+;Банк 3: BANK COLLISION Y — обработка столкновений по оси Y
+;BANK XY — проверка столкновений при диагональном перемещении мяча
 
+;BANK COLLISION Y
+collision_y:
+  ld d, speed_y ;меняем направление движения по оси Y
+  neg d
+  st d, speed_y
+  ldi d, TRUE ;устанавливаем столкновение
+  st d, collision
 check_collision_bat:
-  ldi d, test_xy
-  ldi c, 31
-  sub c, b
-  shr c
-  jnz d
-  ldi b, 6
-  ld a, x
-  ld c, bat_x
-  cmp c, a
+  ld b, y ;если мяч находится в предпоследнем ряду, значит, он коснулся ракетки
+  ldi d, 14
+  cmp d, b
+  jnz test_xy
+  ldi d, update_timer ;заранее загружаем адрес перехода, чтобы сократить размер программы
+  ldi c, 6 ;заранее записываем значение 6, чтобы сократить размер программы
+  ld a, x ;если мяч коснулся центра ракетки, уменьшаем горизонтальную составляющую скорости
+  ld b, bat_x
+  cmp b, a
   jz bat_center
-bat_edge:
-  ld a, end_timer_x
+bat_edge: ;увеличиваем горизонтальную составляющую скорости
+  ld a, end_timer_x ;читаем таймер движения по оси X
+  dec a ;уменьшаем значение, чтобы мяч чаще перемещался по оси X
   dec a
-  dec a
-  jz bat_edge2
-  st a, end_timer_x
+  jz bat_edge2 ;значение таймера должно оставаться больше нуля
+  st a, end_timer_x ;сохраняем обновлённое значение таймера
   jmp d
 bat_edge2:
-  ld a, end_timer_y
-  inc a
-  inc a
-  cmp b, a
+  ld b, end_timer_y ;читаем таймер движения по оси Y
+  inc b ;увеличиваем значение, чтобы мяч реже перемещался по оси Y
+  inc b
+  cmp c, b ;если превышен предел (6), оставляем прежнее значение
   jc d
-  st a, end_timer_y
+  st b, end_timer_y ;сохраняем обновлённое значение таймера
   jmp d
-bat_center:
-  ld a, end_timer_y
-  dec a
-  dec a
+bat_center: ;уменьшаем горизонтальную составляющую скорости
+  ;аналогично обработке столкновения с краем ракетки, но мяч чаще движется по оси Y и реже — по оси X
+  ld b, end_timer_y
+  dec b
+  dec b
   jz bat_center2
-  st a, end_timer_y
+  st b, end_timer_y
   jmp d
 bat_center2:
   ld a, end_timer_x
   inc a
   inc a
-  cmp b, a
+  cmp c, a
   jc d
   st a, end_timer_x
+update_timer: ;обновляем таймеры, чтобы после столкновения с ракеткой мяч сразу начал движение в обратном направлении
+  ld c, end_timer_x
+  ld d, end_timer_y
+  dec c
+  dec d
+  st c, timer_x
+  st d, timer_y
+
+;BANK XY
 test_xy:
-  ld c, collision
+  ld c, collision ;если произошло столкновение с одной из границ мяча,
+  ;пропускаем проверку диагонального столкновения и переходим к управлению ракеткой
   test c
   jnz key_read_jmp
-  ld a, x
+  ld a, x ;читаем координаты мяча
   ld b, y
-  ld c, speed_x
+  ld c, speed_x ;смещаем координаты в соответствии с направлением движения
   ld d, speed_y
   add a, c
   add b, d
-  ldi d, check_blue_xy
+  ldi d, check_blue_xy ;преобразуем координаты в адрес и маску позиции
   jmp coord_to_pos
-check_blue_xy:
+check_blue_xy: ;проверка столкновения с синим блоком
   ldi c, display_b
   add c, b
   ld d, c
   and d, a
-  jnz collision_block_xy
-check_red_xy:
+  jnz collision_block_xy_jmp
+check_red_xy: ;проверка столкновения с красным блоком
   ldi c, display_r
   add c, b
   ld d, c
@@ -323,36 +373,21 @@ check_red_xy:
   ld d, c
   xor d, a
   st d, c
-  ldi c, display_b
-  add c, b
-  collision_block_xy:
-    ldi d, 31
-    sub d, b
-    shr d
-    jz collision_xy
-    ld d, c
-    xor d, a
-    st d, c
-    ldi d, collision_xy
-    jmp add_score
-  collision_xy:
-    ld a, speed_x
-    ld b, speed_y
-    neg a
-    neg b
-    st a, speed_x
-    st b, speed_y
-key_read_jmp:
-  clr c
-  st c, collision
-  ldi d, key_read
+collision_block_xy_jmp: ;продолжение обработки столкновения в банке 4
+  ldi c, 4
+  ldi d, collision_block_xy
   jmp set_bank
-move_jmp:
+move_jmp: ;переход к перемещению мяча
   ldi c, 4
   ldi d, move
   jmp set_bank
-void4 db 0, 0
-title db "\n\n\nDIONAKRA  "
+void4 db 0, 0, 0, 0, 0, 0, 0, 0
+;BANK 4: BANK TITLE - вывод названия игры в терминал
+;BANK COLLISION XY — обработка диагонального столкновения мяча
+;BANK MOVE — перемещение мяча
+
+;BANK TITLE
+title db "\n\n\nDIONAKRA  " ;название игры в обратном порядке
 start:
   ldi b, title_loop
   ldi c, start - 1
@@ -362,16 +397,39 @@ title_loop:
   st a, d
   dec c
   js b
-ldi c, 5
+ldi c, 5 ;переходим к очистке дисплея
 ldi d, clear_display
 jmp set_bank
 
+;BANK COLLISION XY
+collision_block_xy:
+  ldi d, 31 ;аналогично обработке столкновения по оси Y
+  sub d, b
+  shr d
+  jz collision_xy
+  ldi c, display_b
+  add c, b
+  ld d, c
+  xor d, a
+  st d, c
+  ldi d, collision_xy
+  jmp add_score
+collision_xy:
+  ld c, speed_x ;меняем направление движения по обеим осям
+  ld d, speed_y
+  neg c
+  neg d
+  st c, speed_x
+  st d, speed_y
+  jmp key_read_jmp ;переходим к обработке движения ракетки
+
+;BANK MOVE
 move:
-  ld a, x
+  ld a, x ;читаем текущие координаты мяча
   ld b, y
   ldi d, delete_ball
   jmp coord_to_pos
-delete_ball:
+delete_ball: ;стираем изображение мяча с дисплея
   ldi c, display_b
   add c, b
   ld d, c
@@ -383,12 +441,11 @@ delete_ball:
   xor d, a
   st d, c
 test_move_x:
-  ld a, timer_x
-  ld b, end_timer_x
+  ld a, timer_x ;читаем текущее значение таймера
+  ld b, end_timer_x ;если таймер достиг предельного значения, перемещаем мяч
   inc a
-  dec b
   cmp b, a
-  jnc save_timer_x
+  jnz save_timer_x
 move_x:
   clr a
   ld b, x
@@ -396,14 +453,13 @@ move_x:
   add b, c
   st b, x
 save_timer_x:
-  st a, timer_x
-test_move_y:
+  st a, timer_x ;обновляем значение таймера
+test_move_y: ;аналогично таймеру X, но для оси Y
   ld a, timer_y
   ld b, end_timer_y
   inc a
-  dec b
   cmp b, a
-  jnc save_timer_y
+  jnz save_timer_y
 move_y:
   clr a
   ld b, y
@@ -413,27 +469,20 @@ move_y:
 save_timer_y:
   st a, timer_y
 move_ball:
-  ld a, x
+  ld a, x ;читаем обновлённые координаты мяча
   ld b, y
-  ldi d, draw_ball
+  ldi d, draw_ball_jmp
   jmp coord_to_pos
-draw_ball:
-  ldi c, display_b
-  add c, b
-  ld d, c
-  or d, a
-  st d, c
-  ldi c, display_r
-  add c, b
-  ld d, c
-  or d, a
-  st d, c
+draw_ball_jmp: ;переходим к отрисовке мяча
   clr c
-  ldi d, key_read
+  ldi d, draw_ball
   jmp set_bank
-void5 db 0, 0, 0, 0, 0, 0, 0, 0,
-0, 0, 0, 0, 0, 0, 0, 0
-clear_display:
+void5 db 0, 0
+;BANK 5: BANK START - содержит натсройку игрового поля
+;BANK GAME OVER — экран поражения
+
+;BANK START
+clear_display: ;очищаем область заставки на дисплее
   clr a
   ldi b, clear_display_loop
   ldi d, display_r
@@ -442,40 +491,41 @@ clear_display_loop:
   inc d
   jns b
 show_score:
-  st a, score
-red_blocks:
+  ;регистр A уже содержит 0
+  st a, score ;выводим 0 на цифровой индикатор
+red_blocks: ;отрисовываем красные блоки
   ldi d, display_r + 4
 blocks_start:
   ldi b, blocks_size
   ldi c, blocks
 blocks_loop:
   ld a, c
-func: nop
+func: nop ;команда, которая будет заменена при настройке цвета блоков
   st a, d
   inc c
   inc d
   dec b
   jnz blocks_loop
 blocks_loop_jmp:
-  jmp blue_blocks
+  jmp blue_blocks ;адрес перехода, который будет изменён при настройке отрисовки блоков
 blue_blocks:
-  ldi a, NOT_A
+  ldi a, NOT_A ;заменяем команду: синие блоки формируются инверсией красных
   st a, func
-  ldi a, set_bat_ball
+  ldi a, set_bat_ball ;изменяем адрес перехода для следующего этапа
   st a, blocks_loop_jmp + 1
   ldi d, display_b + 4
-  jmp blocks_start
-set_bat_ball:
+  jmp blocks_start ;повторяем вывод для синих блоков
+set_bat_ball: ;отрисовываем мяч и ракетку
   ldi a, 0b00000111
   st a, display_r + 30
   st a, display_b + 30
   ldi a, 0b00000010
   st a, display_r + 28
   st a, display_b + 28
-  clr c
+  clr c ;переходим к обработке движения ракетки
   ldi d, key_read
   jmp set_bank
-blocks db
+blocks db ;шаблон расположения блоков
 0b00000000, 0b00000000,
 0b00010100, 0b00101000,
 0b00111110, 0b01111100,
@@ -483,13 +533,15 @@ blocks db
 0b00001000, 0b00010000,
 0b00000000, 0b00000000
 blocks_size equ $ - blocks
-game_over:
-  ldi a, 0b00010000
+
+;BANK GAME OVER
+game_over: ;экран поражения
+  ldi a, 0b00010000 ;включаем монохромный дисплей
   st a, in_out
   ldi b, game_over_loop
   ldi c, game_over_image
   ldi d, display_r
-game_over_loop:
+game_over_loop: ;выводим изображение Game Over
   ld a, c
   st a, d
   inc d
@@ -497,7 +549,7 @@ game_over_loop:
   jnz b
 hlt
 void6 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-game_over_image db
+game_over_image db ;изображение экрана поражения
 0b00000000, 0b00000000,
 0b00000000, 0b00000000,
 0b01100000, 0b00000000,
@@ -514,8 +566,3 @@ game_over_image db
 0b01100010, 0b00110100,
 0b00000000, 0b00000000,
 0b00000000, 0b00000000
-
-
-
-;дискета:
-;AAAoAAAAAAAJCRkUACQANABEAFQAZAB0AIQAlACkALQAxADUAOQA9AAFAAYABwAIAAkACgALAAwADQAOAA8ACjgmAicCKAJoA4gDqAPIA+gDKQJJAmkCiQKpAskC6QIqAkoCagKKAqoCygLqAisCSwJrAosCqwLLAusCLAJMAmwCjAKsAswC7AItAk0CbQKNAq0CzQLtAi4CTgJuAo4CrgLOAu4CLwJPAm8CjwKvAs8C7wIMBkUBNgJnAIcApwDHAOcAARQ3A5kB+QHaAfoBuwHbAfsBXAF8AbwB3AH8AT0BXQGdAd0BXgE/Ad8B/wEOATgBSAQHGVgBeAGYAbgB2AH4ATkAWQB5AbkBOgFaAHoBmgE7AZsAPAG9AP0APgGeAd4B/gFfAJ8AvwETBkYBVgF2AZYBtgHWAfYBEAZHAVcBdwGXAbcB1wH3AQgI2QG6AVsBewGcAX0BfgG+AX8BBgRmAIYApgDGAOYAAQAAAAQJDwAAAQACAAMABAAFAAYABwAIAAkACgALAAwADQAOAA8ACm8gAkACYAKAAqACwALgAiECQQJhAoECoQLBAuECIgJCAmICggKiAsIC4gIjAkMCYwKDAqMCwwLjAiQCRAJkAoQCpALEAuQCJQJFAmUChQKlAsUC5QImAkYCZgKGAqYCxgLmAicCRwJnAocCpwLHAucCKAJIAmgCiAKoAsgC6AIpAkkCaQKJAqkCyQLpAioCSgJqAooCqgLKAuoCKwJLAmsCiwKrAssC6wIsAkwCbAKMAqwCzALsAi0CTQJtAo0CrQLNAu0CLgJOAm4CjgKuAs4C7gIvAk8CbwKPAq8CzwLvAgE0MAFwAbAB0AHwAVEBsQHRAVIBcgGSAbIB0gHyAXMBswHTAfMBVAF0AdQB9AHVAZYB1gH2ATcBtwHXAfcBWAG4AdgB+AGZAdkB2gH6AdsB+wE8AdwB/AGdAd0BngHeAf4BfwGfAb8B3wH/AQgQkAExAXEBUwGUAbQBdQG1ATYBVwF3ATsBPQF9AT4BPwFfAQcpUAGRAfEAMgEzAZMANAE1AVUAlQH1AFYAdgC2AZcAOAB4AJgBOQBZAXkAuQD5AToAWgF6AZoBugFbAXsBmwG7AVwBfAGcAbwBXQC9Af0BXgF+Ab4BAgAAAAQJGAAAAQACAAMABAAFAAYABwAIAAkAGgAqADoASgBaAGoAegCKAJoAqgC6AMoA2gDqAPoACj4gAkACYAKAAqACwALgAiECQQJhAoECoQLBAuECIgJCAmICggKiAsIC4gIjAkMCYwKDAqMCwwLjAiQCRAJkAoQCpALEAuQCJQJFAmUChQKlAsUC5QImAkYCZgKGAqYCxgLmAicCRwJnAocCpwLHAucCKAJIAmgCiAKoAsgC6AIBGzABcAGwAdAB8AGRAdEBUgFyAdIB8gEzAdMB8wE0AdQB9AE1AVUBdQHVATYBtgHWAbcB1wFYAdgBCA0xAbEBUwFzAZQBtQH1AVYB9gGXAfcBeAG4AfgBBxRQAZAAUQFxAPEBMgGSAbIBkwCzAVQBdAC0AZUAdgGWADcBVwB3ADgBmAEAAAEACAkPBAAUACQANABEAFQAZAB0AIQAlACkALQAxADUAOQA9AAGBwYAJgBGAGYAhgCmAMYA5gAMBwcAJwBHAGcAhwCnAMcA5wAKPwgDKANIA2gDiAOoA8gD6AMJAikCSQJpAokCqQLJAukCCgIqAkoCagKKAqoCygLqAgsCKwJLAmsCiwKrAssC6wIMAiwCTAJsAowCrALMAuwCDQItAk0CbQKNAq0CzQLtAg4CLgJOAm4CjgKuAs4C7gIPAi8CTwJvAo8CrwLPAu8CEwcWATYBVgF2AZYBtgHWAfYBEAcXATcBVwF3AZcBtwHXAfcBBxAYATgBWAF4AZgBuAHYAfgBGQCZABoBmgH6AR0AfQDdAf0AASU5AbkB2QH5AToBWgF6AboB2gEbATsBWwF7AZsB2wH7ARwBPAFcAXwBnAG8AdwB/AE9AZ0BvQE+AZ4BvgHeAf4BHwE/AZ8BvwHfAf8BCAhZAXkBuwFdAR4BXgF+AV8BfwEBAAEAAwp/AAIgAkACYAKAAqACwALgAgECIQJBAmECgQKhAsEC4QICAiICQgJiAoICogLCAuICAwIjAkMCYwKDAqMCwwLjAgQCJAJEAmQChAKkAsQC5AIFAiUCRQJlAoUCpQLFAuUCBgImAkYCZgKGAqYCxgLmAgcCJwJHAmcChwKnAscC5wIIAigCSAJoAogCqALIAugCCQIpAkkCaQKJAqkCyQLpAgoCKgJKAmoCigKqAsoC6gILAisCSwJrAosCqwLLAusCDAIsAkwCbAKMAqwCzALsAg0CLQJNAm0CjQKtAs0C7QIOAi4CTgJuAo4CrgLOAu4CDwIvAk8CbwKPAq8CzwLvAgFTEAEwAZABsAHQAfABEQExAZEBsQHRARIBMgFyAdIBEwEzAVMBcwGTAdMB8wEUATQBVAF0AZQB1AH0ARUBNQF1AZUBtQH1ARYBNgGWAbYB1gEXAZcB1wH3ARgBmAHYAfgBGQE5AXkBmQG5AdkBGgE6AdoBGwE7AVsBewHbAfsBHAE8AVwBfAGcAdwB/AEdAT0BfQGdAb0B/QEeAZ4B3gEfAZ8BvwHfAf8BCBZQAXABUQGSAVUBVgF2ATcBVwF3AbcBWAF4AVkB+QG7AV0BPgFeAb4BPwFfAX8BBxRxAfEAUgGyAPIBswG0AdUB9gE4AbgBWgF6AZoAugD6AZsBvAHdAX4A/gACAAEABApHAAIgAkACYAKAAqACwALgAgECIQJBAmECgQKhAsEC4QICAiICQgJiAoICogLCAuICAwIjAkMCYwKDAqMCwwLjAgQCJAJEAmQChAKkAsQC5AIFAiUCRQJlAoUCpQLFAuUCBgImAkYCZgKGAqYCxgLmAgcCJwJHAmcChwKnAscC5wIIAigCSAJoAogCqALIAugCCQ8KABoAKgA6AEoAWgBqAHoAigCaAKoAugDKANoA6gD6AAErEAGQAbAB0AHwAZEBsQHRATIBcgGSAbIB0gEzAVMBcwHTAfMBFAE0AVQBdAGUAbQB1AH0ARUBdQGVAfUBFgF2AZYBtgHWAfYBFwGXAbcB1wEYAZgBuAHYAQcLEQExAXEAEgFSATUAVQC1ANUA9wF4AfgACA8wAVABcAFRAfEB8gETAZMBswE2AVYBNwFXAXcBOAFYAQAAAgAICQ8EABQAJAA0AEQAVABkAHQAhACUAKQAtADEANQA5AD0AAYHBgAmAEYAZgCGAKYAxgDmAAwHBwAnAEcAZwCHAKcAxwDnAAo/CAMoA0gDaAOIA6gDyAPoAwkCKQJJAmkCiQKpAskC6QIKAioCSgJqAooCqgLKAuoCCwIrAksCawKLAqsCywLrAgwCLAJMAmwCjAKsAswC7AINAi0CTQJtAo0CrQLNAu0CDgIuAk4CbgKOAq4CzgLuAg8CLwJPAm8CjwKvAs8C7wITBxYBNgFWAXYBlgG2AdYB9gEQBxcBNwFXAXcBlwG3AdcB9wEHHxgBOAFYAXgBmAG4AdgB+AEZAJkAOgFaAXoBugEbATsB2wA8AVwBfAGcAZ0BvQH9AF4AfgGeAb4B3gF/AJ8AvwEIDDkBuQEaAZoBWwGbAfsB3AE9Af4BPwHfAf8BARJZAXkB2QH5AdoB+gF7AbsBHAG8AfwBHQFdAX0B3QEeAT4BHwFfAQEAAgADCn8AAiACQAJgAoACoALAAuACAQIhAkECYQKBAqECwQLhAgICIgJCAmICggKiAsIC4gIDAiMCQwJjAoMCowLDAuMCBAIkAkQCZAKEAqQCxALkAgUCJQJFAmUChQKlAsUC5QIGAiYCRgJmAoYCpgLGAuYCBwInAkcCZwKHAqcCxwLnAggCKAJIAmgCiAKoAsgC6AIJAikCSQJpAokCqQLJAukCCgIqAkoCagKKAqoCygLqAgsCKwJLAmsCiwKrAssC6wIMAiwCTAJsAowCrALMAuwCDQItAk0CbQKNAq0CzQLtAg4CLgJOAm4CjgKuAs4C7gIPAi8CTwJvAo8CrwLPAu8CAS8QAVAB0AERAZEB0QEyAVIB0gGTARQBdAHUARUBVQGVAbUBFgE2AVYBlgEXAbcBGAE4AfgBGQE5AVkBeQGZAbkBOgFaAboB+gF7AZwB/AEdAV0BfQGdAd0BHgGeAR8B3wEIGXABEgFyAbIBEwHTAfMB1QHWATcBVwF3AdcB9wGYARsBWwGbAdsB+wG8AT4BXgG+AT8BnwEHNTAAkAGwAfABMQBRAXEAsQDxAJIB8gAzAVMAcwGzATQBVACUAbQB9AE1AXUB9QB2AbYB9gCXAVgBeAG4AdgB2QH5ARoAegGaAdoBOwG7ABwBPAFcAXwB3AE9AL0A/QB+Ad4B/gFfAH8AvwH/AQIAAgAECkcAAiACQAJgAoACoALAAuACAQIhAkECYQKBAqECwQLhAgICIgJCAmICggKiAsIC4gIDAiMCQwJjAoMCowLDAuMCBAIkAkQCZAKEAqQCxALkAgUCJQJFAmUChQKlAsUC5QIGAiYCRgJmAoYCpgLGAuYCBwInAkcCZwKHAqcCxwLnAggCKAJIAmgCiAKoAsgC6AIJDwoAGgAqADoASgBaAGoAegCKAJoAqgC6AMoA2gDqAPoAARwQATABUAGQAbABEQFxAdEBEgHSAfIB0wHzARQBdAH0ARUBdQG1AdUBFgE2AXYBFwG3ARgBOAF4AdgBCAtwAZEBkgETAXMBkwHUAVUB9QFWAXcB1wEHHtAB8AExAVEBsQHxADIBUgFyAbIBMwFTAbMANAFUAZQBtAE1AZUAlgC2AdYB9gE3AVcBlwD3AVgBmAG4AfgBAAADAAgJDwQAFAAkADQARABUAGQAdACEAJQApAC0AMQA1ADkAPQABgcGACYARgBmAIYApgDGAOYADAcHACcARwBnAIcApwDHAOcACj8IAygDSANoA4gDqAPIA+gDCQIpAkkCaQKJAqkCyQLpAgoCKgJKAmoCigKqAsoC6gILAisCSwJrAosCqwLLAusCDAIsAkwCbAKMAqwCzALsAg0CLQJNAm0CjQKtAs0C7QIOAi4CTgJuAo4CrgLOAu4CDwIvAk8CbwKPAq8CzwLvAhMHFgE2AVYBdgGWAbYB1gH2ARAHFwE3AVcBdwGXAbcB1wH3AQcZGAE4AVgBeAGYAbgB2AH4ATkBWQDZAPkBOgFaAFsA2wAcAFwBPQDdAP0BPgFeAT8BXwDfAQEjGQF5AZkBuQEaAXoBmgG6AdoB+gEbATsBewGbAbsB+wF8AZwBvAHcAfwBXQF9AZ0BvQEeAX4BngG+Ad4B/gEfAX8BnwG/Af8BCAE8AR0BAQADAAMKfwACIAJAAmACgAKgAsAC4AIBAiECQQJhAoECoQLBAuECAgIiAkICYgKCAqICwgLiAgMCIwJDAmMCgwKjAsMC4wIEAiQCRAJkAoQCpALEAuQCBQIlAkUCZQKFAqUCxQLlAgYCJgJGAmYChgKmAsYC5gIHAicCRwJnAocCpwLHAucCCAIoAkgCaAKIAqgCyALoAgkCKQJJAmkCiQKpAskC6QIKAioCSgJqAooCqgLKAuoCCwIrAksCawKLAqsCywLrAgwCLAJMAmwCjAKsAswC7AINAi0CTQJtAo0CrQLNAu0CDgIuAk4CbgKOAq4CzgLuAg8CLwJPAm8CjwKvAs8C7wIBUxABUAFwAZABsAHwAREBMQFxAZEBsQHxATIBUgFyAZIB0gETAVMBcwGTAbMB8wEUAVQBdAGUAdQBFQFVAXUBlQG1AVYBdgGWAbYB1gFXAXcBlwG3AVgBeAGYAbgB+AEZATkBWQF5AZkBGgE6AVoBegGaAdoBOwFbAXsBmwG7AfsBHAFcAXwBnAHcAR0BPQFdAX0BnQEeAV4BfgGeAb4BPwFfAX8BnwHfAQclMAHQAVEB0QASAbIA8gAzANMAtAD0ANUA9QEWATYB9gAXATcB1wEYATgB2AG5AdkBugD6ABsB2wA8AbwA/AC9AN0A/QE+AP4BvwH/AAgFNAE1AfcB+QHeAR8BAgADAAQKRwACIAJAAmACgAKgAsAC4AIBAiECQQJhAoECoQLBAuECAgIiAkICYgKCAqICwgLiAgMCIwJDAmMCgwKjAsMC4wIEAiQCRAJkAoQCpALEAuQCBQIlAkUCZQKFAqUCxQLlAgYCJgJGAmYChgKmAsYC5gIHAicCRwJnAocCpwLHAucCCAIoAkgCaAKIAqgCyALoAgkPCgAaACoAOgBKAFoAagB6AIoAmgCqALoAygDaAOoA+gABKhABUAFwAZAB8AExAVEBcQGRAdEBUgFyAZIBsgHSAVMBcwGTAdMBFAE0AVQBdAGUAdQBVQF1AZUB1QFWAXYBlgG2AdYBVwF3AZcB1wFYAXgBmAHYAfgBBxYwAbAA0AARALEA8QHyALMB8wC0AfQAFQG1APUBFgH2ARcBNwC3AfcAGAE4AbgBCAUSATIBEwEzATUBNgEAAAQACAkPBAAUACQANABEAFQAZAB0AIQAlACkALQAxADUAOQA9AAGBwYAJgBGAGYAhgCmAMYA5gAMBwcAJwBHAGcAhwCnAMcA5wAKPwgDKANIA2gDiAOoA8gD6AMJAikCSQJpAokCqQLJAukCCgIqAkoCagKKAqoCygLqAgsCKwJLAmsCiwKrAssC6wIMAiwCTAJsAowCrALMAuwCDQItAk0CbQKNAq0CzQLtAg4CLgJOAm4CjgKuAs4C7gIPAi8CTwJvAo8CrwLPAu8CEwcWATYBVgF2AZYBtgHWAfYBEAcXATcBVwF3AZcBtwHXAfcBByYYATgBWAF4AZgBuAHYAfgBGQE5AdkA+QAaAFoAmgDaARsAOwHbAPsBHAA8AXwAnAG8ANwB/AE9AV0A/QAeAT4AfgG+AN4A/gEfAF8BfwEBDVkBeQE6AXoBugH6AZsBXAEdAb0BXgGeAb8B3wEICpkBuQFbAXsBuwF9AZ0B3QE/AZ8B/wEBAAQAAwp/AAIgAkACYAKAAqACwALgAgECIQJBAmECgQKhAsEC4QICAiICQgJiAoICogLCAuICAwIjAkMCYwKDAqMCwwLjAgQCJAJEAmQChAKkAsQC5AIFAiUCRQJlAoUCpQLFAuUCBgImAkYCZgKGAqYCxgLmAgcCJwJHAmcChwKnAscC5wIIAigCSAJoAogCqALIAugCCQIpAkkCaQKJAqkCyQLpAgoCKgJKAmoCigKqAsoC6gILAisCSwJrAosCqwLLAusCDAIsAkwCbAKMAqwCzALsAg0CLQJNAm0CjQKtAs0C7QIOAi4CTgJuAo4CrgLOAu4CDwIvAk8CbwKPAq8CzwLvAgEoEAEwAbAB8AGRARIB0gGTAVQBlAFVAXYBNwF3AbcBOAF4AdgB+AEZAXkBGgG6ARsBWwEcAVwBfAH8AR0BPQFdAZ0B3QEeAV4BngHeAR8BPwGfAQgYEQExAdEBkgFTAbMB1AE1AXUBtQHVATYB1wH3ATkBuQHZATsB+wE8AbwBvQFfAb8B3wEHPVABcAGQANABUQBxAbEB8QAyAVIBcgGyAPIAEwEzAXMB0wHzARQBNAF0ALQA9AAVAZUB9QAWAVYAlgC2ANYA9gAXAFcAlwAYAFgBmAC4AVkBmQD5ADoBWgB6AZoB2gH6AXsBmwG7AdsBnAHcAX0A/QA+AH4BvgD+AX8B/wECAAQABApHAAIgAkACYAKAAqACwALgAgECIQJBAmECgQKhAsEC4QICAiICQgJiAoICogLCAuICAwIjAkMCYwKDAqMCwwLjAgQCJAJEAmQChAKkAsQC5AIFAiUCRQJlAoUCpQLFAuUCBgImAkYCZgKGAqYCxgLmAgcCJwJHAmcChwKnAscC5wIIAigCSAJoAogCqALIAugCCQ8KABoAKgA6AEoAWgBqAHoAigCaAKoAugDKANoA6gD6AAEcEAEwAbABEQExAXEBEgFSAXIB0gETAdMBFAE0AdQBFQE1AbUBFgE2AbYBFwFXAZcB1wEYAVgB2AH4AQcfUABwAZAB0ADwAZEAsQAyAZIBsgEzAHMAkwCzAXQBlAG0AVUAdQD1AFYAdgGWANYB9gA3AXcAtwA4AXgBmAG4AQgKUQHRAfEB8gFTAfMBVAH0AZUB1QH3AQAABQAICQ8EABQAJAA0AEQAVABkAHQAhACUAKQAtADEANQA5AD0AAYHBgAmAEYAZgCGAKYAxgDmAAwHBwAnAEcAZwCHAKcAxwDnAAo/CAMoA0gDaAOIA6gDyAPoAwkCKQJJAmkCiQKpAskC6QIKAioCSgJqAooCqgLKAuoCCwIrAksCawKLAqsCywLrAgwCLAJMAmwCjAKsAswC7AINAi0CTQJtAo0CrQLNAu0CDgIuAk4CbgKOAq4CzgLuAg8CLwJPAm8CjwKvAs8C7wITBxYBNgFWAXYBlgG2AdYB9gEQBxcBNwFXAXcBlwG3AdcB9wEHIxgBOAFYAXgBmAG4AdgB+AFZAPkAWgF6ALoA2gH6ATsBWwCbAPsBPAFcAXwBnAG8AfwBHQGdAN0APgBeAJ4B3gAfAZ8AvwHfAQEQGQE5AZkBGgE6AZoBewG7ARwB3AE9AR4BfgG+Af4BXwH/AQgKeQG5AdkBGwHbAV0BfQG9Af0BPwF/AQEABQADCn8AAiACQAJgAoACoALAAuACAQIhAkECYQKBAqECwQLhAgICIgJCAmICggKiAsIC4gIDAiMCQwJjAoMCowLDAuMCBAIkAkQCZAKEAqQCxALkAgUCJQJFAmUChQKlAsUC5QIGAiYCRgJmAoYCpgLGAuYCBwInAkcCZwKHAqcCxwLnAggCKAJIAmgCiAKoAsgC6AIJAikCSQJpAokCqQLJAukCCgIqAkoCagKKAqoCygLqAgsCKwJLAmsCiwKrAssC6wIMAiwCTAJsAowCrALMAuwCDQItAk0CbQKNAq0CzQLtAg4CLgJOAm4CjgKuAs4C7gIPAi8CTwJvAo8CrwLPAu8CBzsQAVABcACQAdAAEQHRABIAMgFyAJIBsgDSAPIBMwGTAfMBNAFUAJQB9AEVADUAdQA2AXYBtgHWARcBlwG3ARgBuAH4AFkA2QAaAVoAegCaAboB2gFbAbsA2wF8AZwB3AEdAV0AHgA+AV4BngH+AR8APwFfAX8BnwAIIrABMQFRAZEBsQHxARMBUwGzAdMBlQG1AdUBVgGWAXcB1wE4AXgBGQE5AXkBmQG5AfkBGwGbAVwBvAF9AZ0BvQHdAd4B3wEBIDAB8AFxAVIBcwEUAXQBtAHUAVUB9QEWAfYBNwFXAfcBWAGYAdgBOgH6ATsBewH7ARwBPAH8AT0B/QF+Ab4BvwH/AQIABQAECkcAAiACQAJgAoACoALAAuACAQIhAkECYQKBAqECwQLhAgICIgJCAmICggKiAsIC4gIDAiMCQwJjAoMCowLDAuMCBAIkAkQCZAKEAqQCxALkAgUCJQJFAmUChQKlAsUC5QIGAiYCRgJmAoYCpgLGAuYCBwInAkcCZwKHAqcCxwLnAggCKAJIAmgCiAKoAsgC6AIJDwoAGgAqADoASgBaAGoAegCKAJoAqgC6AMoA2gDqAPoAByIQAVABEQExANEA8QASADIBcgCSALIB0gDyATMB8wE0AVQB9AFVAHUAtQAWAVYBdgGWARcANwBXAHcBlwC3ATgBWAF4AbgBARcwAbAB8AFRAZEBUgETAVMBkwGzARQBdAGUAbQB1AE1AdUBNgG2AdYB9gH3AdgB+AEIDHABkAHQAXEBsQFzAdMBFQGVAfUB1wEYAZgBAAAGAAgJDwQAFAAkADQARABUAGQAdACEAJQApAC0AMQA1ADkAPQABgcGACYARgBmAIYApgDGAOYADAcHACcARwBnAIcApwDHAOcACj8IAygDSANoA4gDqAPIA+gDCQIpAkkCaQKJAqkCyQLpAgoCKgJKAmoCigKqAsoC6gILAisCSwJrAosCqwLLAusCDAIsAkwCbAKMAqwCzALsAg0CLQJNAm0CjQKtAs0C7QIOAi4CTgJuAo4CrgLOAu4CDwIvAk8CbwKPAq8CzwLvAhMHFgE2AVYBdgGWAbYB1gH2ARAHFwE3AVcBdwGXAbcB1wH3AQcYGAE4AVgBeAGYAbgB2AH4AVkA+QAaAToBWgGaARsBOwF7AfsBHAE8AXwBfQC+AV8BnwEIDxkBOQGZAbkB+gG7AdsBHQE9Ab0B3QEfAT8BfwHfAf8BARZ5AdkBegG6AdoBWwGbAVwBnAG8AdwB/AFdAZ0B/QEeAT4BXgF+AZ4B3gH+Ab8BAQAGAAMKfwACIAJAAmACgAKgAsAC4AIBAiECQQJhAoECoQLBAuECAgIiAkICYgKCAqICwgLiAgMCIwJDAmMCgwKjAsMC4wIEAiQCRAJkAoQCpALEAuQCBQIlAkUCZQKFAqUCxQLlAgYCJgJGAmYChgKmAsYC5gIHAicCRwJnAocCpwLHAucCCAIoAkgCaAKIAqgCyALoAgkCKQJJAmkCiQKpAskC6QIKAioCSgJqAooCqgLKAuoCCwIrAksCawKLAqsCywLrAgwCLAJMAmwCjAKsAswC7AINAi0CTQJtAo0CrQLNAu0CDgIuAk4CbgKOAq4CzgLuAg8CLwJPAm8CjwKvAs8C7wIHLhAAMABQAZABMQDxADIBUgDSATMBswE0AXQBtAFVAPUAFgE3AVcBlwDXAfcBWAF4AZgB2AH4ATkAWQHZADoBegCbADwBnAG8AT0AXQB9AZ0B/QA+AX4A/gA/AH8B3wAIFBEBkQHRAVMBcwGTAfMBNQG1ATYBdwG3ATsBWwG7AdsB+wFfAZ8BvwH/AQE7cAGwAdAB8AFRAXEBsQESAXIBkgGyAfIBEwHTARQBVAGUAdQB9AEVAXUBlQHVAVYBdgGWAbYB1gH2ARcBGAE4AbgBGQF5AZkBuQH5ARoBWgGaAboB2gH6ARsBewEcAVwBfAHcAfwBHQG9Ad0BHgFeAZ4BvgHeAR8BAgAGAAQKRwACIAJAAmACgAKgAsAC4AIBAiECQQJhAoECoQLBAuECAgIiAkICYgKCAqICwgLiAgMCIwJDAmMCgwKjAsMC4wIEAiQCRAJkAoQCpALEAuQCBQIlAkUCZQKFAqUCxQLlAgYCJgJGAmYChgKmAsYC5gIHAicCRwJnAocCpwLHAucCCAIoAkgCaAKIAqgCyALoAgkPCgAaACoAOgBKAFoAagB6AIoAmgCqALoAygDaAOoA+gABIRABEQExAVEBcQGxAdEB8QESAXIB0gETAVMBswHzARQBNAFUAXQBlAG0AfQBFQGVARYBVgF2AZYB1gH2ARcBGAF4AZgBCA0wAVABkAEyAZIB8gFzAbUBdwGXAdcB9wHYAfgBBxdwALAB0AHwAJEAUgCyADMAkwHTANQBNQFVAHUA1QH1ATYBtgA3AVcAtwA4AVgAuAAAAAcACAkPBAAUACQANABEAFQAZAB0AIQAlACkALQAxADUAOQA9AAGBwYAJgBGAGYAhgCmAMYA5gAMBwcAJwBHAGcAhwCnAMcA5wAKPwgDKANIA2gDiAOoA8gD6AMJAikCSQJpAokCqQLJAukCCgIqAkoCagKKAqoCygLqAgsCKwJLAmsCiwKrAssC6wIMAiwCTAJsAowCrALMAuwCDQItAk0CbQKNAq0CzQLtAg4CLgJOAm4CjgKuAs4C7gIPAi8CTwJvAo8CrwLPAu8CEwcWATYBVgF2AZYBtgHWAfYBEAcXATcBVwF3AZcBtwHXAfcBByYYATgBWAF4AZgBuAHYAfgBWQDZADoAWgF6ALoA2gH6ARsBOwBbAJsAHAE8AVwBfAGcAbwBPQGdAN0B/QAeAF4AngH+AD8AnwC/Ad8B/wABDRkBOQGZARoBmgF7AbsB3AH8AR0BfgG+Ad4BXwEICnkBuQH5AdsB+wFdAX0BvQE+AR8BfwEBAAcAAwp/AAIgAkACYAKAAqACwALgAgECIQJBAmECgQKhAsEC4QICAiICQgJiAoICogLCAuICAwIjAkMCYwKDAqMCwwLjAgQCJAJEAmQChAKkAsQC5AIFAiUCRQJlAoUCpQLFAuUCBgImAkYCZgKGAqYCxgLmAgcCJwJHAmcChwKnAscC5wIIAigCSAJoAogCqALIAugCCQIpAkkCaQKJAqkCyQLpAgoCKgJKAmoCigKqAsoC6gILAisCSwJrAosCqwLLAusCDAIsAkwCbAKMAqwCzALsAg0CLQJNAm0CjQKtAs0C7QIOAi4CTgJuAo4CrgLOAu4CDwIvAk8CbwKPAq8CzwLvAgEiEAFxARIBUgFzAXQBtAHUAfQBVQF1AdUB9QHWAfYBNwFXARgBWAGYAfgBGgE6ATsBewE8AT0B3QH9AX4BvgHeAf4BvwH/AQc8MAFQAXAAkAHQAfAAEQHxADIBcgCSAbIA0gHyABMBMwGTARQBNAFUAJQBFQE1ABYANgF2ALYBlwG3AdcBuAHYABkAWQDZAVoAegCaAboB2gH6ARsBWwG7ANsB+wEcAXwBnAHcAPwBHQBdAB4BPgFeAZ4BPwFfAX8BnwAIH7ABMQFRAZEBsQHRAVMBswHTAfMBlQG1AVYBlgEXAXcB9wE4AXgBOQF5AZkBuQH5AZsBXAG8AX0BnQG9AR8B3wECAAcABApHAAIgAkACYAKAAqACwALgAgECIQJBAmECgQKhAsEC4QICAiICQgJiAoICogLCAuICAwIjAkMCYwKDAqMCwwLjAgQCJAJEAmQChAKkAsQC5AIFAiUCRQJlAoUCpQLFAuUCBgImAkYCZgKGAqYCxgLmAgcCJwJHAmcChwKnAscC5wIIAigCSAJoAogCqALIAugCCQ8KABoAKgA6AEoAWgBqAHoAigCaAKoAugDKANoA6gD6AAEaEAEwAbAB0AFRAZEBEgFSAfIBUwGTAbMB8wF0AZQBtAHUAfQBNQG1AfUBNgG2AfcBGAHYAfgBCAxwAZABEQFxAbEB8QFzAdMBFQGVARcB1wGYAQcfUAHwADEA0QAyAXIAkgCyAdIBEwEzARQBNAFUAVUAdQDVARYBVgF2AZYB1gH2ATcAVwB3AZcAtwE4AVgBeAG4AQAACAAICQ8EABQAJAA0AEQAVABkAHQAhACUAKQAtADEANQA5AD0AAYHBgAmAEYAZgCGAKYAxgDmAAwHBwAnAEcAZwCHAKcAxwDnAAo/CAMoA0gDaAOIA6gDyAPoAwkCKQJJAmkCiQKpAskC6QIKAioCSgJqAooCqgLKAuoCCwIrAksCawKLAqsCywLrAgwCLAJMAmwCjAKsAswC7AINAi0CTQJtAo0CrQLNAu0CDgIuAk4CbgKOAq4CzgLuAg8CLwJPAm8CjwKvAs8C7wITBxYBNgFWAXYBlgG2AdYB9gEQBxcBNwFXAXcBlwG3AdcB9wEHJBgBOAFYAXgBmAG4AdgB+AEZADkAmQG5ARoBOgBaAJoBugDaAPoAGwEcAVwBfADcAT0AXQAeAT4AfgGeAb4BXwF/AZ8BvwHfAf8BARB5ATsBWwF7AZsB2wE8AZwBvAH8AR0B/QFeAd4B/gEfAT8BCAlZAdkB+QF6AbsB+wF9AZ0BvQHdAQEACAADCn8AAiACQAJgAoACoALAAuACAQIhAkECYQKBAqECwQLhAgICIgJCAmICggKiAsIC4gIDAiMCQwJjAoMCowLDAuMCBAIkAkQCZAKEAqQCxALkAgUCJQJFAmUChQKlAsUC5QIGAiYCRgJmAoYCpgLGAuYCBwInAkcCZwKHAqcCxwLnAggCKAJIAmgCiAKoAsgC6AIJAikCSQJpAokCqQLJAukCCgIqAkoCagKKAqoCygLqAgsCKwJLAmsCiwKrAssC6wIMAiwCTAJsAowCrALMAuwCDQItAk0CbQKNAq0CzQLtAg4CLgJOAm4CjgKuAs4C7gIPAi8CTwJvAo8CrwLPAu8CATUQATABcQGRAfEBUgGSATMBUwGTATQBdAHUAfQBNQFVAXUBVgGWAbYB9gE3AXcBlwG3AVgBmAG4AVkBeQGZAbkB2QEaAVoB2gH6ARsBOwGbAdsBHAFcAXwBnAG8AfwBHQGdAf0BngH+AR8BPwEIENABEQHRAXIBcwHTAfMBlQG1ARYBGQF6AXsB+wE9AT4BfwEHOFABcAGQAbAB8AExAFEBsQESATIAsgHSAPIBEwGzABQBVAGUALQAFQHVAPUBNgF2ANYBFwFXANcB9wEYADgBeAHYAfgBOQH5ADoAmgG6AVsAuwE8AdwBXQF9AL0A3QAeAV4BfgC+Ad4BXwGfAb8B3wD/AAIACAAECkcAAiACQAJgAoACoALAAuACAQIhAkECYQKBAqECwQLhAgICIgJCAmICggKiAsIC4gIDAiMCQwJjAoMCowLDAuMCBAIkAkQCZAKEAqQCxALkAgUCJQJFAmUChQKlAsUC5QIGAiYCRgJmAoYCpgLGAuYCBwInAkcCZwKHAqcCxwLnAggCKAJIAmgCiAKoAsgC6AIJDwoAGgAqADoASgBaAGoAegCKAJoAqgC6AMoA2gDqAPoAARUQAREBkQGxARIBUgGyARMBMwHTARQBdAGUARUBFgE2AZYB1gH2ARcBNwEYAQcoMAFQAXABkAGwAdAB8AExAHEB8QFyAZIA0gDyAVMBcwGzADQBVAC0AdQB9AE1AVUAdQCVAbUA9QFWAXYBtgFXAXcBlwG3ANcBOAFYAXgBmAG4AQgIUQHRATIBkwHzAdUB9wHYAfgBAAAJAAgJDwQAFAAkADQARABUAGQAdACEAJQApAC0AMQA1ADkAPQABgcGACYARgBmAIYApgDGAOYADAcHACcARwBnAIcApwDHAOcACj8IAygDSANoA4gDqAPIA+gDCQIpAkkCaQKJAqkCyQLpAgoCKgJKAmoCigKqAsoC6gILAisCSwJrAosCqwLLAusCDAIsAkwCbAKMAqwCzALsAg0CLQJNAm0CjQKtAs0C7QIOAi4CTgJuAo4CrgLOAu4CDwIvAk8CbwKPAq8CzwLvAhMHFgE2AVYBdgGWAbYB1gH2ARAHFwE3AVcBdwGXAbcB1wH3AQceGAE4AVgBeAGYAbgB2AH4ARkAOQF5ADoBmgDaAFsAewG7AFwBfAG8AdwBHQBdAZ0BvQA+AF4BfgG+AZ8BvwAICNkBGgE7AZsBfQHdAT8BXwF/AQEXWQGZAbkB+QFaAXoBugH6ARsB2wH7ARwBPAGcAfwBPQH9AR4BngHeAf4BHwHfAf8BAQAJAAMKfwACIAJAAmACgAKgAsAC4AIBAiECQQJhAoECoQLBAuECAgIiAkICYgKCAqICwgLiAgMCIwJDAmMCgwKjAsMC4wIEAiQCRAJkAoQCpALEAuQCBQIlAkUCZQKFAqUCxQLlAgYCJgJGAmYChgKmAsYC5gIHAicCRwJnAocCpwLHAucCCAIoAkgCaAKIAqgCyALoAgkCKQJJAmkCiQKpAskC6QIKAioCSgJqAooCqgLKAuoCCwIrAksCawKLAqsCywLrAgwCLAJMAmwCjAKsAswC7AINAi0CTQJtAo0CrQLNAu0CDgIuAk4CbgKOAq4CzgLuAg8CLwJPAm8CjwKvAs8C7wIIGhAB0AGxAdEBMwFTAZMB0wFUAZUBtQFWATcBdwG4AZkBuQHZAZoBGwF7AbsBXAGcAZ0BPwF/AQEyMAFwAfABEQExAfEBEgEyAVIB8gGzAfMBNAGUAdQB9AE1AfUBFgG2AfYBVwG3AfcBOAFYAXgB+AEZATkB+QE6AfoB+wEcAXwBvAH8AV0BfQHdAf0BHgFeAX4BngHeAf4BnwHfAf8BBzFQAZABsAFRAXEBkQFyAJIAsgDSABMAcwAUAHQBtAEVAVUAdQHVADYBdgGWAdYAFwGXAdcAGAGYAdgAWQF5ARoAWgF6ALoA2gE7AVsBmwHbATwB3AEdAD0BvQA+Ab4BHwFfAL8BAgAJAAQKRwACIAJAAmACgAKgAsAC4AIBAiECQQJhAoECoQLBAuECAgIiAkICYgKCAqICwgLiAgMCIwJDAmMCgwKjAsMC4wIEAiQCRAJkAoQCpALEAuQCBQIlAkUCZQKFAqUCxQLlAgYCJgJGAmYChgKmAsYC5gIHAicCRwJnAocCpwLHAucCCAIoAkgCaAKIAqgCyALoAgkPCgAaACoAOgBKAFoAagB6AIoAmgCqALoAygDaAOoA+gAHIRABUACwAdAAEQAxAVEBcQESAXIBkgEzAVMBkwE0AVQBtAEVAVUBlQC1ABYAVgCWAbYB1gEXAHcBlwG3ABgBeAGYAbgBCAXRARMBcwE1ATcBVwEBHzABcAGQAfABkQGxAfEBMgFSAbIB0gHyAbMB0wHzARQBdAGUAdQB9AF1AdUB9QE2AXYB9gHXAfcBOAFYAdgB+AEAAAoACAkPBAAUACQANABEAFQAZAB0AIQAlACkALQAxADUAOQA9AAGBwYAJgBGAGYAhgCmAMYA5gAMBwcAJwBHAGcAhwCnAMcA5wAKPwgDKANIA2gDiAOoA8gD6AMJAikCSQJpAokCqQLJAukCCgIqAkoCagKKAqoCygLqAgsCKwJLAmsCiwKrAssC6wIMAiwCTAJsAowCrALMAuwCDQItAk0CbQKNAq0CzQLtAg4CLgJOAm4CjgKuAs4C7gIPAi8CTwJvAo8CrwLPAu8CEwcWATYBVgF2AZYBtgHWAfYBEAcXATcBVwF3AZcBtwHXAfcBBxgYATgBWAF4AZgBuAHYAfgBegA7ADwAfAE9AV0AnQC9Ad0APgFeAJ4AvgA/AZ8BvwHfAQEdGQE5AVkBeQG5AdkB+QEaAToBWgGaAboB2gH6ARsBewGbARwBXAGcAbwB3AH8AR0BfQH9AR4BfgEfAX8BCAiZAVsBuwHbAfsB3gH+AV8B/wEBAAoAAwp/AAIgAkACYAKAAqACwALgAgECIQJBAmECgQKhAsEC4QICAiICQgJiAoICogLCAuICAwIjAkMCYwKDAqMCwwLjAgQCJAJEAmQChAKkAsQC5AIFAiUCRQJlAoUCpQLFAuUCBgImAkYCZgKGAqYCxgLmAgcCJwJHAmcChwKnAscC5wIIAigCSAJoAogCqALIAugCCQIpAkkCaQKJAqkCyQLpAgoCKgJKAmoCigKqAsoC6gILAisCSwJrAosCqwLLAusCDAIsAkwCbAKMAqwCzALsAg0CLQJNAm0CjQKtAs0C7QIOAi4CTgJuAo4CrgLOAu4CDwIvAk8CbwKPAq8CzwLvAgE1EAFQAXABEQFxAZEB0QESAdIBEwEzARQBdAHUARUBVQGVAbUBFgGWARcBVwGXARgBGQE5AZkB2QH5ARoBOgGaAboB+gEbATsBuwH7ARwBnAG8AR0BPQFdAb0BHgGeAd4B/gEfAV8BvwHfAf8BBzYwAZAAsADQAfABMQHxADIBUgGSAbIB8gBTAZMBswHzADQAVAGUAbQB9AB1ANUANgFWAXYAtgH2ATcBdwC3APcBOAFYAXgBmAC4AdgB+AFZAVoB2gFbAXsA2wE8AVwBfAHcAfwAfQGdAd0AfgGfAQgSUQGxAXIBcwHTATUB9QHWAdcBeQG5AXoBmwH9AT4BXgG+AT8BfwECAAoABApHAAIgAkACYAKAAqACwALgAgECIQJBAmECgQKhAsEC4QICAiICQgJiAoICogLCAuICAwIjAkMCYwKDAqMCwwLjAgQCJAJEAmQChAKkAsQC5AIFAiUCRQJlAoUCpQLFAuUCBgImAkYCZgKGAqYCxgLmAgcCJwJHAmcChwKnAscC5wIIAigCSAJoAogCqALIAugCCQ8KABoAKgA6AEoAWgBqAHoAigCaAKoAugDKANoA6gD6AAEhEAEwAVAB0AHwAREBcQGRAbEB0QHxARIB0gETAXMB8wEUAXQB1AH0ARUBdQHVAfUBFgF2AfYBFwG3AfcBGAE4AbgB+AEIBzEBMgFyAdMBVQG1AdYBVwEHHXABkACwAFEAUgGSAbIB8gEzAFMBkwGzATQBVAGUAbQBNQGVADYBVgGWAbYBNwB3AZcA1wFYAHgAmADYAQAACwAICQ8EABQAJAA0AEQAVABkAHQAhACUAKQAtADEANQA5AD0AAYHBgAmAEYAZgCGAKYAxgDmAAwHBwAnAEcAZwCHAKcAxwDnAAo/CAMoA0gDaAOIA6gDyAPoAwkCKQJJAmkCiQKpAskC6QIKAioCSgJqAooCqgLKAuoCCwIrAksCawKLAqsCywLrAgwCLAJMAmwCjAKsAswC7AINAi0CTQJtAo0CrQLNAu0CDgIuAk4CbgKOAq4CzgLuAg8CLwJPAm8CjwKvAs8C7wITBxYBNgFWAXYBlgG2AdYB9gEQBxcBNwFXAXcBlwG3AdcB9wEHGxgBOAFYAXgBmAG4AdgB+AFZAXkA2QF6ANoBOwF7ANsAfAHcAF0A3QEeAV4BfgHeAR8BXwF/AN8BASEZATkBmQG5AfkBGgE6AZoBugH6ARsBWwGbAbsB+wEcATwBnAG8AfwBHQE9AX0BnQG9Af0BPgGeAb4B/gE/AZ8BvwH/AQgBWgFcAQEACwADCn8AAiACQAJgAoACoALAAuACAQIhAkECYQKBAqECwQLhAgICIgJCAmICggKiAsIC4gIDAiMCQwJjAoMCowLDAuMCBAIkAkQCZAKEAqQCxALkAgUCJQJFAmUChQKlAsUC5QIGAiYCRgJmAoYCpgLGAuYCBwInAkcCZwKHAqcCxwLnAggCKAJIAmgCiAKoAsgC6AIJAikCSQJpAokCqQLJAukCCgIqAkoCagKKAqoCygLqAgsCKwJLAmsCiwKrAssC6wIMAiwCTAJsAowCrALMAuwCDQItAk0CbQKNAq0CzQLtAg4CLgJOAm4CjgKuAs4C7gIPAi8CTwJvAo8CrwLPAu8CAUwQATABcAGQAbAB8AERATEBUQGRAbEB8QEyAVIBcgGSAbIB8gEzAXMBkwGzARQBNAF0AZQBtAE1AXUBlQG1AfUBdgGWAbYB9gF3AZcBtwH3ARgBeAGYAbgB+AEZATkBWQF5AZkBuQE6AVoBegGaAboBWwF7AZsBPAF8AZwBHQE9AV0BfQGdAb0BPgF+AZ4BvgHeAV8BfwGfAb8BByZQAdABcQHRARIAEwBTANMA8wDUAPQBFQDVADYBVgHWATcBVwHXATgBWAHYAdkB+QH6ATsBuwDbAPsBHAFcAbwB3AH8AF4A/gEfAd8B/wAIC9IBVAFVARYBFwEaAdoBGwHdAf0BHgE/AQIACwAECkcAAiACQAJgAoACoALAAuACAQIhAkECYQKBAqECwQLhAgICIgJCAmICggKiAsIC4gIDAiMCQwJjAoMCowLDAuMCBAIkAkQCZAKEAqQCxALkAgUCJQJFAmUChQKlAsUC5QIGAiYCRgJmAoYCpgLGAuYCBwInAkcCZwKHAqcCxwLnAggCKAJIAmgCiAKoAsgC6AIJDwoAGgAqADoASgBaAGoAegCKAJoAqgC6AMoA2gDqAPoAASgQATABcAGQAbAB8AERAVEBcQGRAdEBcgGSAdIBcwGTAbMB0wEUATQBVAF0AZQB1AEVAXUBlQHVAfUBdgGWAbYB1gEXAXcBlwHXARgBeAGYAdgBBxdQAdABMQCxAfEBEgCyAPIB8wG0APQANQG1ABYANgH2ATcBVwC3APcBOAFYAbgA+AEIBjIBUgETATMBUwFVAVYBAAAMAA4JCgQAFAAkADQAiACKAIsAjACNAI4AjwAGAQYAJgAMCUQCVAJkAHYABwAnAIcBKQKJA0sBChqgA6IDpANmAIYClgCmA7YACAM4AUgAaAEJAmkDCgILAlsDDAI8AVwDDQJdAw4CTgFeAw8CXwMTABYBEAAXAQ0BGAZJBgcFGQEaARsBHAAeAR8AAQpWAMYAKANYAioDKwMsAx0BLQIuAy8DDgR0AYUENgFXBVkDEQQ3AkcCZwJMAU0BCwN3AjkBWgI9AwQJOgFqATsBawFsAW0BPgFuAT8BbwESAUYASgEYDOQB9AHVAeUB9QHWAOYA9gDXA+cD9wPoA/gDAQAMAAgKHAACMAFQAwECUQMCAgMCUwMEAjQBVAMFAlUDBgJWAwcCVwMIAjgBWAMJAlkDCgILAgwCPAENAg4CDwIHBBABEQATABQBFgEBJSADIQISASIDIwNDASQDRAEVASUCRQEmAycDRwMYASgDSAMZASkCSQMaASoDSgMbASsDSwMcASwDTAMdAS0CTQMeAS4DTgMfAS8DTwMIABcBCwMxAzUDOQM9AwQeYAFhATIBQgFiATMBYwFkAWUBNgFmATcBZwFoAWkBOgFaA2oBOwFbA2sBXANsAV0DbQE+AV4DbgE/AV8DbwENAUABUgMRAEYCCQ+AAIEAggCDAIQAhQCGAIcAiACJAIoAiwCMAI0AjgCPAAIADAAGCgoAAjABAQICAgMCBAI0AQUCBgIHAggCCQyAAIEAggCDAIQAdQBmAFcASAA5AAoAGgAqAAEXEAEgA0ADEQEhAkEDEgEiA0IDYgATASMDYwMUASQDZAMVASUCFgEmAxcBJwMYASgDCwUxA1QANQNVAkYCNwIECVADYAFhADIBMwFDA1MBRANFAzYBEQBRAwYAUgEAAA0AABgHBAEFARUBBgAWAAcDFwMIAw==

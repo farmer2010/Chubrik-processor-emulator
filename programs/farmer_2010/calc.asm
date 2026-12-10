@@ -36,6 +36,8 @@ terminal_graphics db 0;0x3D
 connect db 0b00000001;0x3E
 bank db 1;0x3F
 
+buffer2 db 0,0
+
 num2_sign db 0
 number2 db 0x00,0x00,0x00,0x00,0x00,
 		   0x00,0x00,0x00,0x00,0x00,
@@ -147,7 +149,7 @@ enter_oper_cycle:
 	ldi d, KEY_MULTIPLY
 	sub d, c
 	jnz oper_entered_not_multiply
-		ldi a, BANK_ADD_SUB_COMMANDS
+		ldi a, BANK_MUL
 		st a, oper_bank
 		jmp enter_oper_cycle_end
 	oper_entered_not_multiply:
@@ -197,6 +199,161 @@ st d, terminal_input
 st d, terminal_input
 
 jmp start
+
+
+;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+;W                          УМНОЖЕНИЕ                          W
+;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+.bank
+BANK_MUL equ @
+mul_out equ symbols
+mul_buffer equ symbols + 15
+
+mul_counter equ buffer + 6
+mul_symb_addr equ buffer2
+
+multiply:
+
+ldi b, 29
+st b, mul_symb_addr
+
+mul_sum_cycle:
+	ldi c, BANK_MUL_NUMBER
+	ldi d, mul_number
+	jmp change_bank
+	mul_number_return:
+	;
+	ldi a, 0-15
+	ldi b, 29
+	ld c, mul_symb_addr
+	sub b, c
+	add a, b
+	clr b
+	cmp a, b
+	;
+	jz shift_end
+	js shift_right
+		shl a
+		shl a
+		shift_left_10_cycle:
+			ldi d, 15
+			ldi c, mul_buffer + 14
+			cmp c, d;сбрасываем флаг С
+			shift_left_cycle:
+				ld b, c
+				rcl b
+				st b, c
+				dec c
+			dec d
+			jnz shift_left_cycle
+		dec a
+		jnz shift_left_10_cycle
+		jmp shift_end
+	shift_right:
+		neg a
+		shl a
+		shl a
+		shift_right_10_cycle:
+			ldi d, 15
+			ldi c, mul_buffer
+			cmp c, d;сбрасываем флаг С
+			shift_right_cycle:
+				ld b, c
+				rcr b
+				st b, c
+				inc c
+			dec d
+			jnz shift_right_cycle
+		dec a
+		jnz shift_right_10_cycle
+	shift_end:
+	;
+	;
+	ldi a, mul_buffer
+	st a, oper1
+	ldi a, mul_out
+	st a, oper2
+	st a, result
+	;
+	ldi a, $ + 8
+	ldi c, BANK_ADD_SUB
+	ldi d, add_unsig
+	jmp change_bank
+	;
+	;
+	ldi a, 15
+	ldi b, mul_buffer
+	clr c
+	clear_mul_buffer_cycle:
+		st c, b
+		inc b
+	dec a
+	jnz clear_mul_buffer_cycle
+ld b, mul_symb_addr
+dec b
+st b, mul_symb_addr
+jns mul_sum_cycle
+mul_sum_cycle_end:
+
+
+ldi a, 15
+ldi b, mul_out
+ldi c, number1
+copy_mul_out_cycle:
+	ld d, b
+	st d, c
+	inc b
+	inc c
+dec a
+jnz copy_mul_out_cycle
+
+ld a, num1_sign
+ld b, num2_sign
+xor a, b
+st a, num1_sign
+
+
+ldi c, BANK_MAIN
+ldi d, oper_return
+jmp change_bank
+
+
+;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+;W                   УМНОЖЕНИЕ ЧИСЛА НА ЦИФРУ                  W
+;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+.bank
+BANK_MUL_NUMBER equ @
+
+mul_number:
+
+ldi a, number2
+ldi d, $ + 4
+jmp load_number
+st b, mul_counter
+;
+mul_cycle:
+	test b
+	jz mul_cycle_end
+	;
+	ldi a, number1
+	st a, oper1
+	ldi a, mul_buffer
+	st a, oper2
+	st a, result
+	;
+	ldi a, $ + 8
+	ldi c, BANK_ADD_SUB
+	ldi d, add_unsig
+	jmp change_bank
+ld b, mul_counter
+dec b
+st b, mul_counter
+jmp mul_cycle
+mul_cycle_end:
+
+ldi c, BANK_MUL
+ldi d, mul_number_return
+jmp change_bank
 
 
 ;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
