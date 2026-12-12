@@ -157,7 +157,7 @@ enter_oper_cycle:
 	ldi d, KEY_DIVISION
 	sub d, c
 	jnz oper_entered_not_divide
-		ldi a, BANK_ADD_SUB_COMMANDS
+		ldi a, BANK_DIV
 		st a, oper_bank
 		jmp enter_oper_cycle_end
 	oper_entered_not_divide:
@@ -199,161 +199,6 @@ st d, terminal_input
 st d, terminal_input
 
 jmp start
-
-
-;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
-;W                          УМНОЖЕНИЕ                          W
-;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
-.bank
-BANK_MUL equ @
-mul_out equ symbols
-mul_buffer equ symbols + 15
-
-mul_counter equ buffer + 6
-mul_symb_addr equ buffer2
-
-multiply:
-
-ldi b, 29
-st b, mul_symb_addr
-
-mul_sum_cycle:
-	ldi c, BANK_MUL_NUMBER
-	ldi d, mul_number
-	jmp change_bank
-	mul_number_return:
-	;
-	ldi a, 0-15
-	ldi b, 29
-	ld c, mul_symb_addr
-	sub b, c
-	add a, b
-	clr b
-	cmp a, b
-	;
-	jz shift_end
-	js shift_right
-		shl a
-		shl a
-		shift_left_10_cycle:
-			ldi d, 15
-			ldi c, mul_buffer + 14
-			cmp c, d;сбрасываем флаг С
-			shift_left_cycle:
-				ld b, c
-				rcl b
-				st b, c
-				dec c
-			dec d
-			jnz shift_left_cycle
-		dec a
-		jnz shift_left_10_cycle
-		jmp shift_end
-	shift_right:
-		neg a
-		shl a
-		shl a
-		shift_right_10_cycle:
-			ldi d, 15
-			ldi c, mul_buffer
-			cmp c, d;сбрасываем флаг С
-			shift_right_cycle:
-				ld b, c
-				rcr b
-				st b, c
-				inc c
-			dec d
-			jnz shift_right_cycle
-		dec a
-		jnz shift_right_10_cycle
-	shift_end:
-	;
-	;
-	ldi a, mul_buffer
-	st a, oper1
-	ldi a, mul_out
-	st a, oper2
-	st a, result
-	;
-	ldi a, $ + 8
-	ldi c, BANK_ADD_SUB
-	ldi d, add_unsig
-	jmp change_bank
-	;
-	;
-	ldi a, 15
-	ldi b, mul_buffer
-	clr c
-	clear_mul_buffer_cycle:
-		st c, b
-		inc b
-	dec a
-	jnz clear_mul_buffer_cycle
-ld b, mul_symb_addr
-dec b
-st b, mul_symb_addr
-jns mul_sum_cycle
-mul_sum_cycle_end:
-
-
-ldi a, 15
-ldi b, mul_out
-ldi c, number1
-copy_mul_out_cycle:
-	ld d, b
-	st d, c
-	inc b
-	inc c
-dec a
-jnz copy_mul_out_cycle
-
-ld a, num1_sign
-ld b, num2_sign
-xor a, b
-st a, num1_sign
-
-
-ldi c, BANK_MAIN
-ldi d, oper_return
-jmp change_bank
-
-
-;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
-;W                   УМНОЖЕНИЕ ЧИСЛА НА ЦИФРУ                  W
-;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
-.bank
-BANK_MUL_NUMBER equ @
-
-mul_number:
-
-ldi a, number2
-ldi d, $ + 4
-jmp load_number
-st b, mul_counter
-;
-mul_cycle:
-	test b
-	jz mul_cycle_end
-	;
-	ldi a, number1
-	st a, oper1
-	ldi a, mul_buffer
-	st a, oper2
-	st a, result
-	;
-	ldi a, $ + 8
-	ldi c, BANK_ADD_SUB
-	ldi d, add_unsig
-	jmp change_bank
-ld b, mul_counter
-dec b
-st b, mul_counter
-jmp mul_cycle
-mul_cycle_end:
-
-ldi c, BANK_MUL
-ldi d, mul_number_return
-jmp change_bank
 
 
 ;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
@@ -479,13 +324,13 @@ add_cycle:
 	;
 	ldi c, 10
 	clr b
-	div_cycle:
+	div10_cycle:
 	cmp a, c
-	jc div_cycle_end
+	jc div10_cycle_end
 		sub a, c
 		inc b
-	jmp div_cycle
-	div_cycle_end:
+	jmp div10_cycle
+	div10_cycle_end:
 	;
 	st b, carry
 	;
@@ -550,6 +395,398 @@ jns sub_cycle
 
 add_sub_end:
 ld c, fn_out_bank
+ld d, fn_out_index
+jmp change_bank
+
+
+;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+;W                          УМНОЖЕНИЕ                          W
+;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+.bank
+BANK_MUL equ @
+mul_out equ symbols
+mul_buffer equ symbols + 15
+
+mul_counter equ buffer + 6
+mul_symb_addr equ buffer2
+
+multiply:
+
+ldi b, 29
+st b, mul_symb_addr
+
+mul_sum_cycle:
+	ldi c, BANK_MUL_DIV_NUMBER
+	ldi d, mul_number
+	jmp change_bank
+	mul_number_return:
+	;
+	ldi a, 0-15
+	ldi b, 29
+	ld c, mul_symb_addr
+	sub b, c
+	add a, b
+	clr b
+	cmp a, b
+	;
+	jz shift_end
+	js shift_right
+		shl a
+		shl a
+		shift_left_10_cycle:
+			ldi d, 15
+			ldi c, mul_buffer + 14
+			cmp c, d;сбрасываем флаг С
+			shift_left_cycle:
+				ld b, c
+				rcl b
+				st b, c
+				dec c
+			dec d
+			jnz shift_left_cycle
+		dec a
+		jnz shift_left_10_cycle
+		jmp shift_end
+	shift_right:
+		neg a
+		shl a
+		shl a
+		shift_right_10_cycle:
+			ldi d, 15
+			ldi c, mul_buffer
+			cmp c, d;сбрасываем флаг С
+			shift_right_cycle:
+				ld b, c
+				rcr b
+				st b, c
+				inc c
+			dec d
+			jnz shift_right_cycle
+		dec a
+		jnz shift_right_10_cycle
+	shift_end:
+	;
+	;
+	ldi a, mul_buffer
+	st a, oper1
+	ldi a, mul_out
+	st a, oper2
+	st a, result
+	;
+	ldi a, $ + 8
+	ldi c, BANK_ADD_SUB
+	ldi d, add_unsig
+	jmp change_bank
+	;
+	;
+	ldi a, 15
+	ldi b, mul_buffer
+	clr c
+	clear_mul_buffer_cycle:
+		st c, b
+		inc b
+	dec a
+	jnz clear_mul_buffer_cycle
+ld b, mul_symb_addr
+dec b
+st b, mul_symb_addr
+jns mul_sum_cycle
+mul_sum_cycle_end:
+
+
+ldi a, 15
+ldi b, mul_out
+ldi c, number1
+copy_mul_out_cycle:
+	ld d, b
+	st d, c
+	inc b
+	inc c
+dec a
+jnz copy_mul_out_cycle
+
+ld a, num1_sign
+ld b, num2_sign
+xor a, b
+st a, num1_sign
+
+
+ldi c, BANK_MAIN
+ldi d, oper_return
+jmp change_bank
+
+
+;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+;W                           ДЕЛЕНИЕ                           W
+;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+.bank
+BANK_DIV equ @
+
+div_result equ symbols
+
+div_symb_addr equ buffer + 6
+div_counter equ buffer2
+
+num1_zeros equ buffer
+num2_zeros equ buffer + 1
+zero_counter equ buffer + 2
+zero_counter_num_addr equ buffer + 3
+
+divide:
+
+ldi b, 14
+st b, div_symb_addr
+
+ldi a, number1
+st a, zero_counter_num_addr
+ldi a, $ + 8
+ldi c, BANK_MUL_DIV_NUMBER
+ldi d, count_zeros
+jmp change_bank
+st b, num1_zeros
+
+ldi a, number2
+st a, zero_counter_num_addr
+ldi a, $ + 8
+ldi c, BANK_MUL_DIV_NUMBER
+ldi d, count_zeros
+jmp change_bank
+st b, num2_zeros
+
+ldi a, 30
+cmp a, b
+jz div_error
+
+
+ldi c, BANK_DIV_SHIFT
+ldi d, div_shift
+jmp change_bank
+div_shift_return:
+
+
+div_cycle:
+	clr a
+	st a, div_counter
+	;
+	ldi c, BANK_MUL_DIV_NUMBER
+	ldi d, div_number
+	jmp change_bank
+	div_num_return:
+	;
+	ldi a, div_result
+	ld b, div_symb_addr
+	ld c, div_counter
+	ldi d, $ + 4
+	jmp save_number
+	;
+	ldi a, 4
+	div_shift_right_10_cycle:
+		ldi d, 15
+		ldi c, number2
+		cmp c, d;сбрасываем флаг С
+		div_shift_right_cycle:
+			ld b, c
+			rcr b
+			st b, c
+			inc c
+		dec d
+		jnz div_shift_right_cycle
+	dec a
+	jnz div_shift_right_10_cycle
+ld b, div_symb_addr
+inc b
+st b, div_symb_addr
+ldi d, 30
+sub d, b
+jc div_cycle_end
+jnz div_cycle
+div_cycle_end:
+
+
+div_error:
+ldi a, 15
+ldi b, div_result
+ldi c, number1
+copy_div_out_cycle:
+	ld d, b
+	st d, c
+	inc b
+	inc c
+dec a
+jnz copy_div_out_cycle
+
+ld a, num1_sign
+ld b, num2_sign
+xor a, b
+st a, num1_sign
+
+
+ldi c, BANK_MAIN
+ldi d, oper_return
+jmp change_bank
+
+
+;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+;W                      СДВИГ ДЛЯ ДЕЛЕНИЯ                      W
+;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+.bank
+BANK_DIV_SHIFT equ @
+
+div_shift:
+
+ld a, num1_zeros
+ld b, num2_zeros
+sub a, b
+jz div_not_shift
+jc shift_number2
+	ld b, div_symb_addr
+	add b, a
+	st b, div_symb_addr
+	;
+	shl a
+	shl a
+	div_shift_num1_left_10_cycle:
+		ldi d, 15
+		ldi c, number1 + 14
+		cmp c, d;сбрасываем флаг С
+		div_shift_num1_left_cycle:
+			ld b, c
+			rcl b
+			st b, c
+			dec c
+		dec d
+		jnz div_shift_num1_left_cycle
+	dec a
+	jnz div_shift_num1_left_10_cycle
+	jmp div_not_shift
+shift_number2:
+	ld b, div_symb_addr
+	add b, a
+	st b, div_symb_addr
+	;
+	neg a
+	shl a
+	shl a
+	div_shift_num2_left_10_cycle:
+		ldi d, 15
+		ldi c, number2 + 14
+		cmp c, d;сбрасываем флаг С
+		div_shift_num2_left_cycle:
+			ld b, c
+			rcl b
+			st b, c
+			dec c
+		dec d
+		jnz div_shift_num2_left_cycle
+	dec a
+	jnz div_shift_num2_left_10_cycle
+div_not_shift:
+
+
+ldi c, BANK_DIV
+ldi d, div_shift_return
+jmp change_bank
+
+
+;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+;W               УМНОЖЕНИЕ/ДЕЛЕНИЕ ЧИСЛА НА ЦИФРУ              W
+;WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+.bank
+BANK_MUL_DIV_NUMBER equ @
+
+mul_number:
+
+ldi a, number2
+ldi d, $ + 4
+jmp load_number
+st b, mul_counter
+;
+mul_cycle:
+	test b
+	jz mul_cycle_end
+	;
+	ldi a, number1
+	st a, oper1
+	ldi a, mul_buffer
+	st a, oper2
+	st a, result
+	;
+	ldi a, $ + 8
+	ldi c, BANK_ADD_SUB
+	ldi d, add_unsig
+	jmp change_bank
+ld b, mul_counter
+dec b
+st b, mul_counter
+jmp mul_cycle
+mul_cycle_end:
+
+ldi c, BANK_MUL
+ldi d, mul_number_return
+jmp change_bank
+
+
+div_number:
+
+div_num_cycle:
+	ldi a, number1
+	st a, oper1
+	st a, result
+	ldi a, number2
+	st a, oper2
+	;
+	ldi a, $ + 8
+	ldi c, BANK_ADD_SUB
+	ldi d, sub_unsig
+	jmp change_bank
+	;
+	ld a, carry
+	test a
+	jz not_carry
+		ldi a, div_num_cycle_end
+		ldi c, BANK_ADD_SUB
+		ldi d, add_unsig
+		jmp change_bank
+	not_carry:
+		ld a, div_counter
+		inc a
+		st a, div_counter
+		ldi d, 10
+		sub d, a
+		jnz div_num_cycle
+		clr a
+		st a, div_counter
+div_num_cycle_end:
+
+ldi c, BANK_DIV
+ldi d, div_num_return
+jmp change_bank
+
+
+count_zeros:
+
+st a, fn_out_index
+
+clr b
+st b, zero_counter
+zero_counter_cycle:
+	ld a, zero_counter_num_addr
+	ldi d, $ + 4
+	jmp load_number
+	;
+	test b
+	jnz zero_counter_cycle_end
+ld b, zero_counter
+inc b
+st b, zero_counter
+ldi d, 30
+sub d, b
+jnz zero_counter_cycle
+zero_counter_cycle_end:
+
+ld b, zero_counter
+
+ldi c, BANK_DIV
 ld d, fn_out_index
 jmp change_bank
 

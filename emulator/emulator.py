@@ -555,6 +555,7 @@ class Emulator():
                         one_step = 1
                     if event.key == pygame.K_F4:
                         b = 1
+                        one_step = 1
                         self.breakpoint = 0
                     #
                     if event.key != pygame.K_ESCAPE:
