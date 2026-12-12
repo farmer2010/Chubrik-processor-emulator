@@ -630,13 +630,13 @@ class Emulator():
                 speed = min(int(self.tick_count) - int(old_ticks), 50000)
             else:
                 speed = 0
+            self.tick_count -= int(self.tick_count)
             #
             for i in range(speed if one_step == 0 else 1):
                 if self.toggle_keys and self.toggle_key != 0:
                     self.memory[0x3E] = self.toggle_key
                 #
                 counter += 1
-                self.tick_count += 1
                 #
                 opcode = self.read(self.index)
                 if not self.stop and not self.breakpoint:
