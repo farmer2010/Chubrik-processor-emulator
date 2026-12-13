@@ -542,16 +542,17 @@ def tokenise(filename, files):
     for i in range(len(lines_level2)):
         line = lines_level2[i]
         if line[0] == ".include":
-            patch = str(Path(filename).parent) + "\\" + line[1].text[1:-1]
-            if patch not in files:
+            base_dir = Path(filename).parent
+            path = (base_dir / line[1].text[1:-1]).resolve()
+            if path not in files:
                 try:
-                    file = open(patch, encoding="utf-8")
+                    file = open(path, encoding="utf-8")
                     file.close()
                 except:
                     console += get_error(23, line[1].line_ind, line[1].symb_ind, line[1].filename, token=line[1].text[1:-1])
                     return([], console, 1)
-                files.append(patch)
-                res = tokenise(patch, files)
+                files.append(path)
+                res = tokenise(path, files)
                 console += res[1]
                 if res[2]:
                     return([], console, 1)

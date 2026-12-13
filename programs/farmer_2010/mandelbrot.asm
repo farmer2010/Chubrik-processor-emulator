@@ -13,50 +13,34 @@ st c, bank
 jmp d
 ;###############################################################
 
-buffer db 0,0,0,0,0,0
+buffer db 0,0,0,0
 
 out db 0,0,0,0
-reg1 db 0b00000010,0b10000000
-buf db 0b00000000,0b00000000
-reg2 db 0b00000010,0b00000000
+buf db  0b00000000,0b00000000
+reg2 db 0b11111111,0b00000000
+reg1 db 0b11111111,0b00000000
 
-index equ buffer + 4
-index2 equ buffer + 5
+index equ buffer
+index2 equ buffer + 1
+sign equ buffer + 3
 
 multiply:
-start:
 ;a - адрес перехода
 st a, fn_out_index
 
-ld a, reg1
-test a
-jns num1_positive
-	clr c
-	clr d
-	ld b, reg1 + 1
-	sub d, b
-	sbb c, a
-	st c, reg1
-	st d, reg1 + 1
-num1_positive:
+clr a
+ldi b, sign
+ldi c, 7
+clear_cycle:
+	st a, b
+	inc b
+dec c
+jnz clear_cycle
 
-ld a, reg2
-test a
-jns num2_positive
-	clr c
-	clr d
-	ld b, reg2 + 1
-	sub d, b
-	sbb c, a
-	st c, reg2
-	st d, reg2 + 1
-num2_positive:
 
-ldi a, 16
-mul_cycle:
-	mov b, a
-	ld c, reg1
-	jmp mul_cycle_continue
+jmp mul_cycle_continue
+
+void db 0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0
 
 terminal_input db 0;0x3C
 terminal_graphics db 0;0x3D
@@ -64,6 +48,12 @@ connect db 0b00000001;0x3E
 bank db 1;0x3F
 
 mul_cycle_continue:
+
+
+ldi a, 16
+mul_cycle:
+	mov b, a
+	ld c, reg1
 	ld d, reg1 + 1
 	find_bit_cycle:
 		shl d
@@ -92,18 +82,16 @@ mul_cycle_continue:
 		;
 		ld a, index
 	not_add:
-	ld c, reg2
-	ld d, reg2 + 1
-	shl d
-	rcl c
-	st c, reg2
-	st d, reg2 + 1
-	ld c, buf
-	ld d, buf + 1
-	rcl d
-	rcl c
-	st c, buf
-	st d, buf + 1
+	ldi b, 4
+	ldi c, reg2 + 1
+	cmp c, b;clear C
+	shift_cycle:
+		ld d, c
+		rcl d
+		st d, c
+		dec c
+	dec b
+	jnz shift_cycle
 dec a
 jnz mul_cycle
 
@@ -121,18 +109,24 @@ jmp 0
 .bank
 BANK_MAIN equ @
 
-x equ buffer
-y equ buffer + 1
-byte_ind equ buffer + 2
-byte equ buffer + 3
+iter_x db 0
+iter_y db 0
+byte_ind db 0
+byte db 0
 
-;start:
+start:
+
+ldi a, $ + 4
+jmp multiply
+
+ld c, sign
+hlt
 
 ldi a, 4
-st a, y
+st a, iter_y
 y_cycle:
 	ldi a, 72
-	st a, x
+	st a, iter_x
 	x_cycle:
 		ldi a, 8
 		st a, byte_ind
@@ -154,13 +148,13 @@ y_cycle:
 		st d, terminal_graphics
 		clr d
 		st d, byte
-	ld a, x
+	ld a, iter_x
 	dec a
-	st a, x
+	st a, iter_x
 	jnz x_cycle
-ld a, y
+ld a, iter_y
 dec a
-st a, y
+st a, iter_y
 jnz y_cycle
 
 
