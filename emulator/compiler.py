@@ -1075,7 +1075,7 @@ def compile(filename):
                 if addr // 128 != (addr + 1) // 128 and n != len(line[2]) - 1:
                     next_number = line[2][n + 1]
                     console += get_error(21, next_number.line_ind, next_number.symb_ind, next_number.filename, token=addr // 128, token2=len(line[2]) - 1 - n)
-                    return([], console, 1)
+                    #return([], console, 1)
                 addr += 1
                 code_length += 1
             if laddr // 128 != addr // 128 or h == len(coms) - 1:
