@@ -9,7 +9,7 @@ authors = [
 requires-python = ">=3.11"
 dependencies = [
     "crossfiledialog",
-    "pygame",
+    "pygame-ce",
     "pyperclip",
 ]
 license = "GPL-3.0-or-later"
