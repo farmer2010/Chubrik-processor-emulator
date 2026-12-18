@@ -1,0 +1,20 @@
+[project]
+name = "Chubrik-processor-emulator"
+version = "1.3.1"
+description = "Эмулятор восьмибитного компьютера в игре Logic Arrows"
+readme = "README.md"
+authors = [
+    { name = "farmer2010" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "crossfiledialog",
+    "pygame",
+    "pyperclip",
+]
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+
+[project.urls]
+Repository = "https://github.com/farmer2010/Chubrik-processor-emulator"
+Issues = "https://github.com/farmer2010/Chubrik-processor-emulator/issues"
