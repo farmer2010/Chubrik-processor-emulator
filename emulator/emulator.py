@@ -391,7 +391,7 @@ class Emulator():
                 #
                 self.enable_console = value % 2#подключение консоли
             elif self.enable_console and ind == 0x3C:
-                self.bell = not self.bell
+                self.bell = value == 0x07 and not self.bell#звонок гаснет при любом вводе, включая повторный "\a"
                 if value >= 32 and value != 0x98:
                     self.console[-1][self.console_index] = self.font[value]
                     #
@@ -415,11 +415,15 @@ class Emulator():
                     self.console_index = 0
                     self.console = self.console[1:]
                     self.console.append([self.font[0] for i in range(self.console_w)])
+                elif value == 0x0B:#прокрутка на одну строку, курсор остается на месте
+                    self.console = self.console[1:]
+                    self.console.append([self.font[0] for i in range(self.console_w)])
                 elif value == 0x0D:
                     self.console_index = 0
                 elif value == 0x0C:
-                    self.console_index = 0
-                    self.console = [[self.font[0] for x in range(self.console_w)] for y in range(self.console_h)]#консоль
+                    for i in range(4):#прокрутка ровно на 4 строки, курсор остается на месте
+                        self.console = self.console[1:]
+                        self.console.append([self.font[0] for x in range(self.console_w)])
                 elif value == 0x11:
                     self.console_index = max(0, self.console_index - 1)
                 elif value == 0x13:
