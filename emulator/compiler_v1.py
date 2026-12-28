@@ -321,9 +321,9 @@ def get_error(err_code, line_ind, pos, code, token=Token(" ")):
 def compile_v1(filename):
     console = ""
     t = "Restart: " + filename
-    console += f"=={"=" * max(len(t), 100)}==\n"
-    console += f"=={" " * int(50 - len(t) / 2)}{t}{" " * math.ceil(50 - len(t) / 2)}==\n"
-    console += f"=={"=" * max(len(t), 100)}==\n\n"
+    console += f"=={'=' * max(len(t), 100)}==\n"
+    console += f"=={' ' * int(50 - len(t) / 2)}{t}{' ' * math.ceil(50 - len(t) / 2)}==\n"
+    console += f"=={'=' * max(len(t), 100)}==\n\n"
     code = ""
     if filename.split(".")[-1] == "asm":
         try:
