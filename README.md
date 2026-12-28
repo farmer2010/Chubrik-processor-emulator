@@ -1,6 +1,6 @@
 # Эмулятор [восьмибитного компьютера](https://github.com/chubrik/LogicArrows/tree/main/ru/computer-v2) в игре [Logic Arrows](https://logic-arrows.io/)
 
-Для запуска необходимы библиотеки: `pygame-ce, `crossfiledialog`, `pyperclip`
+Для запуска необходимы библиотеки: `pygame-ce`, `crossfiledialog`, `pyperclip`
 
 Поддерживает как компьютер v1, так и компьютер v2
 
